@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Ещё · ADHD_Tasker</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icons/icon-180.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Tasker">
+    <meta name="theme-color" content="#F6F7F9">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body data-page="more">
+<div class="page">
+
+    <header class="page-header">
+        <div>
+            <h1>Ещё</h1>
+            <div class="subtitle">настройки</div>
+        </div>
+        <div class="network" id="network_status"><span class="network-dot"></span><span class="network-text">…</span></div>
+    </header>
+
+    <main class="page-content">
+        <div class="section-title">Тема</div>
+        <div class="segmented" id="theme_switch">
+            <button type="button" data-theme-value="light">Светлая</button>
+            <button type="button" data-theme-value="dark">Тёмная</button>
+            <button type="button" data-theme-value="system">Как в системе</button>
+        </div>
+
+        <div class="section-title">Данные</div>
+        <div class="list">
+            <div class="row"><span>Связь с сервером</span><span class="row-value" id="info_network">…</span></div>
+            <div class="row"><span>Последний ответ сервера</span><span class="row-value" id="info_last_contact">—</span></div>
+            <div class="row"><span>Не синхронизировано</span><span class="row-value" id="info_queue">0</span></div>
+            <div class="row"><span>Версия</span><span class="row-value" id="info_version"></span></div>
+        </div>
+    </main>
+
+</div>
+
+<nav class="bottom-nav" id="bottom_menu"></nav>
+
+<script src="/js/db.js"></script>
+<script src="/js/sync.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/more.js"></script>
+<script>startPage();</script>
+</body>
+</html>

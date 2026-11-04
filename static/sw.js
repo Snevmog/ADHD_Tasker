@@ -1,0 +1,89 @@
+//============================================================================
+//Кэш
+
+let cacheName = "adhd-tasker-v3";
+
+let filesForOffline = ["/today.html", "/calendar.html", "/all.html", "/finance.html", "/more.html", "/style.css", "/manifest.json", "/js/theme.js", "/js/common.js", "/js/db.js", "/js/sync.js", "/js/more.js", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png"];
+
+
+
+//============================================================================
+//Установка
+
+self.addEventListener("install", function (event)
+{
+    event.waitUntil(saveFiles());
+    self.skipWaiting();
+});
+
+
+//Сохранение файлов в кэш
+async function saveFiles()
+{
+    let cache = await caches.open(cacheName);
+    await cache.addAll(filesForOffline);
+}
+
+
+
+//============================================================================
+//Удаление старых версий
+
+self.addEventListener("activate", function (event)
+{
+    event.waitUntil(deleteOldCaches());
+});
+
+
+//Удаление старых кэшей
+async function deleteOldCaches()
+{
+    let names = await caches.keys();
+    for (let i of names)
+    {
+        if (i !== cacheName)
+        {
+            await caches.delete(i);
+        }
+    }
+    await self.clients.claim();
+}
+
+
+
+//============================================================================
+//Ответы на запросы
+
+self.addEventListener("fetch", function (event)
+{
+    let url = new URL(event.request.url);
+    if (url.origin !== self.location.origin)
+    {
+        return;
+    }
+    if (url.pathname.startsWith("/api/"))
+    {
+        return;
+    }
+    event.respondWith(answerFromCache(event.request, url));
+});
+
+
+//Ответ из кэша
+async function answerFromCache(request, url)
+{
+    let path = url.pathname;
+    if (path === "/")
+    {
+        path = "/today.html";
+    }
+
+    let cached = await caches.match(path);
+    if (cached)
+    {
+        return cached;
+    }
+
+    let response = await fetch(request);
+    return response;
+}
