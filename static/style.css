@@ -90,7 +90,7 @@ body
 .page-header
 {
     display: flex;
-    align-items: flex-end;
+    align-items: baseline;
     justify-content: space-between;
     gap: 12px;
     padding: calc(14px + env(safe-area-inset-top)) 20px 8px 20px;
@@ -113,12 +113,11 @@ body
 .network
 {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 6px;
     font-size: 13px;
     color: var(--muted);
     white-space: nowrap;
-    padding-bottom: 4px;
 }
 
 .network-dot
