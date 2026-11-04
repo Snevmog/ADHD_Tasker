@@ -100,8 +100,7 @@ body
 {
     margin: 0;
     font-size: 26px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-weight: 600;
 }
 
 .subtitle
@@ -116,8 +115,8 @@ body
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
-    color: var(--faint);
+    font-size: 13px;
+    color: var(--muted);
     white-space: nowrap;
     padding-bottom: 4px;
 }
@@ -146,12 +145,10 @@ body
 
 .section-title
 {
-    font-size: 11px;
+    font-size: 17px;
     font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin: 14px 4px 6px 4px;
+    color: var(--ink);
+    margin: 22px 4px 8px 4px;
 }
 
 .card
@@ -164,7 +161,7 @@ body
 
 .empty
 {
-    color: var(--faint);
+    color: var(--muted);
     text-align: center;
     padding: 48px 16px;
 }
@@ -218,7 +215,7 @@ body
     background: transparent;
     color: var(--muted);
     font: inherit;
-    font-size: 13px;
+    font-size: 15px;
     padding: 7px 8px;
     border-radius: 7px;
     cursor: pointer;
@@ -267,7 +264,7 @@ body
     gap: 3px;
     color: var(--faint);
     text-decoration: none;
-    font-size: 10px;
+    font-size: 11px;
 }
 
 .bottom-nav a[aria-current="page"]
