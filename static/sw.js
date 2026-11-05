@@ -1,7 +1,7 @@
 //============================================================================
 //Кэш
 
-let cacheName = "adhd-tasker-v9";
+let cacheName = "adhd-tasker-v10";
 
 let filesForOffline = ["/login.html", "/today.html", "/calendar.html", "/all.html", "/finance.html", "/more.html", "/style.css", "/manifest.json", "/js/theme.js", "/js/common.js", "/js/db.js", "/js/sync.js", "/js/more.js", "/js/login.js", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png"];
 

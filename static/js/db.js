@@ -115,3 +115,34 @@ async function dbDelete(storeName, key)
     let store = database.transaction(storeName, "readwrite").objectStore(storeName);
     await requestToPromise(store.delete(key));
 }
+
+
+//Удаление всей базы
+function dbDeleteAll()
+{
+    if (database !== null)
+    {
+        database.close();
+        database = null;
+    }
+
+    return new Promise(function (resolve, reject)
+    {
+        let request = indexedDB.deleteDatabase(databaseName);
+
+        request.onsuccess = function ()
+        {
+            resolve();
+        };
+
+        request.onblocked = function ()
+        {
+            resolve();
+        };
+
+        request.onerror = function ()
+        {
+            reject(request.error);
+        };
+    });
+}

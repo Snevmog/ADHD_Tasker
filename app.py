@@ -244,6 +244,60 @@ def api_login():
     return answer_with_session(token, user["login"])
 
 
+@app.route("/api/sessions")
+def api_sessions():
+    connection = open_database()
+    user = current_user(connection)
+    if user is None:
+        connection.close()
+        return answer_error("Нужно войти", 401)
+
+    now = int(time.time())
+    rows = connection.execute("SELECT id, device, last_seen FROM sessions WHERE user_id = ? AND last_seen > ? ORDER BY last_seen DESC", (user["id"], now - session_lifetime)).fetchall()
+    connection.close()
+
+    sessions_list = []
+    for i in rows:
+        sessions_list.append({"id": i["id"], "device": i["device"], "last_seen": i["last_seen"], "current": i["id"] == user["session_id"]})
+
+    return jsonify({"status": "ok", "server_time": now, "sessions": sessions_list})
+
+
+@app.route("/api/sessions/end", methods=["POST"])
+def api_end_session():
+    data = request.get_json(silent=True) or {}
+
+    connection = open_database()
+    user = current_user(connection)
+    if user is None:
+        connection.close()
+        return answer_error("Нужно войти", 401)
+
+    connection.execute("DELETE FROM sessions WHERE id = ? AND user_id = ?", (data.get("id"), user["id"]))
+    connection.commit()
+    connection.close()
+
+    return jsonify({"status": "ok"})
+
+
+@app.route("/api/logout", methods=["POST"])
+def api_logout():
+    data = request.get_json(silent=True) or {}
+
+    connection = open_database()
+    user = current_user(connection)
+    if user is not None and data.get("everywhere") is True:
+        connection.execute("DELETE FROM sessions WHERE user_id = ?", (user["id"],))
+    elif user is not None:
+        connection.execute("DELETE FROM sessions WHERE id = ?", (user["session_id"],))
+    connection.commit()
+    connection.close()
+
+    response = make_response(jsonify({"status": "ok"}))
+    response.delete_cookie(cookie_name, secure=True, httponly=True, samesite="Strict")
+    return response
+
+
 
 #============================================================================
 # Страницы

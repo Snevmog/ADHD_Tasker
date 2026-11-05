@@ -18,12 +18,25 @@
     <header class="page-header">
         <div>
             <h1>Ещё</h1>
-            <div class="subtitle">настройки</div>
+            <div class="subtitle" id="user_login"></div>
         </div>
         <div class="network" id="network_status"><span class="network-dot"></span><span class="network-text">…</span></div>
     </header>
 
     <main class="page-content">
+        <div class="section-title">Входы</div>
+        <div class="list" id="sessions_list">
+            <div class="row"><span class="row-value">…</span></div>
+        </div>
+
+        <div class="section-title">Данные</div>
+        <div class="list">
+            <div class="row"><span>Связь с сервером</span><span class="row-value" id="info_network">…</span></div>
+            <div class="row"><span>Последний ответ сервера</span><span class="row-value" id="info_last_contact">–</span></div>
+            <div class="row"><span>Не синхронизировано</span><span class="row-value" id="info_queue">0</span></div>
+            <div class="row"><span>Версия</span><span class="row-value" id="info_version"></span></div>
+        </div>
+
         <div class="section-title">Тема</div>
         <div class="segmented" id="theme_switch">
             <button type="button" data-theme-value="light">Светлая</button>
@@ -31,13 +44,7 @@
             <button type="button" data-theme-value="system">Как в системе</button>
         </div>
 
-        <div class="section-title">Данные</div>
-        <div class="list">
-            <div class="row"><span>Связь с сервером</span><span class="row-value" id="info_network">…</span></div>
-            <div class="row"><span>Последний ответ сервера</span><span class="row-value" id="info_last_contact">—</span></div>
-            <div class="row"><span>Не синхронизировано</span><span class="row-value" id="info_queue">0</span></div>
-            <div class="row"><span>Версия</span><span class="row-value" id="info_version"></span></div>
-        </div>
+        <button type="button" class="logout-button" id="logout_button">Выйти</button>
     </main>
 
 </div>
