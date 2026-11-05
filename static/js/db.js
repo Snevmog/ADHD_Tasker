@@ -14,15 +14,14 @@ function openDatabase()
     {
         let request = indexedDB.open(databaseName, databaseVersion);
 
-        request.onupgradeneeded = function ()
+        request.onupgradeneeded = function (event)
         {
             let newDatabase = request.result;
-            if (!newDatabase.objectStoreNames.contains("meta"))
+            let oldVersion = event.oldVersion;
+
+            if (oldVersion < 1)
             {
                 newDatabase.createObjectStore("meta");
-            }
-            if (!newDatabase.objectStoreNames.contains("queue"))
-            {
                 newDatabase.createObjectStore("queue", { autoIncrement: true });
             }
         };
@@ -45,7 +44,7 @@ function openDatabase()
 //============================================================================
 //Чтение и запись
 
-//Запрос к базе в виде промиса
+//Запрос к базе
 function requestToPromise(request)
 {
     return new Promise(function (resolve, reject)
