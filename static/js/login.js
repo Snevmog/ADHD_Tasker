@@ -144,3 +144,10 @@ async function startLoginPage()
     document.getElementById("login_form").addEventListener("submit", sendLoginForm);
     chooseMode("login");
 }
+
+
+
+//============================================================================
+//Запуск
+
+startLoginPage();

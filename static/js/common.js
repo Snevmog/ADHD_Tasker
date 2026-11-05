@@ -84,3 +84,13 @@ async function startPage()
     registerServiceWorker();
     startSync();
 }
+
+
+
+//============================================================================
+//Запуск
+
+if (document.body.dataset.page !== "login")
+{
+    startPage();
+}
