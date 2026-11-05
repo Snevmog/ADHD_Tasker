@@ -102,3 +102,16 @@ async function dbCount(storeName)
     let count = await requestToPromise(store.count());
     return count;
 }
+
+
+//Удаление значения
+async function dbDelete(storeName, key)
+{
+    if (database === null)
+    {
+        await openDatabase();
+    }
+
+    let store = database.transaction(storeName, "readwrite").objectStore(storeName);
+    await requestToPromise(store.delete(key));
+}

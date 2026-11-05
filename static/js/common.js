@@ -70,8 +70,15 @@ function registerServiceWorker()
 
 
 //Запуск страницы
-function startPage()
+async function startPage()
 {
+    let userLogin = await dbGet("meta", "user_login");
+    if (userLogin === undefined)
+    {
+        location.replace("/login.html");
+        return;
+    }
+
     drawMenu();
     showTodayDate();
     registerServiceWorker();

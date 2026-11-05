@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+    <title>Вход · ADHD_Tasker</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icons/icon-180.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Tasker">
+    <meta name="theme-color" content="#F6F7F9">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body data-page="login">
+<div class="page login-page">
+
+    <header class="page-header">
+        <div>
+            <h1>Tasker</h1>
+            <div class="subtitle" id="login_subtitle">вход в аккаунт</div>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="segmented" id="login_mode">
+            <button type="button" data-mode="login" aria-pressed="true">Вход</button>
+            <button type="button" data-mode="register" aria-pressed="false">Регистрация</button>
+        </div>
+
+        <form id="login_form" novalidate>
+            <div class="list">
+                <div class="field-row"><input id="field_login" type="text" placeholder="Логин" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+                <div class="field-row"><input id="field_password" type="password" placeholder="Пароль" autocomplete="current-password"><button type="button" class="eye-button" id="eye_button" aria-label="Показать пароль"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"></path><circle cx="10" cy="10" r="2.5"></circle></svg></button></div>
+                <div class="field-row" id="repeat_row" hidden><input id="field_repeat" type="password" placeholder="Пароль ещё раз" autocomplete="new-password"></div>
+            </div>
+            <div class="form-message" id="login_message"></div>
+            <button type="submit" class="button-main" id="login_button">Войти</button>
+        </form>
+
+        <div class="login-hint" id="login_hint">Забыли пароль – напишите администратору</div>
+    </main>
+
+</div>
+
+<script src="/js/db.js"></script>
+<script src="/js/sync.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/login.js"></script>
+<script>startLoginPage();</script>
+</body>
+</html>

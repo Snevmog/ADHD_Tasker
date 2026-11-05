@@ -24,6 +24,22 @@ async function askServer(path)
 }
 
 
+//Отправка на сервер
+async function sendToServer(path, data)
+{
+    let controller = new AbortController();
+    let timer = setTimeout(function ()
+    {
+        controller.abort();
+    }, requestTimeout);
+
+    let response = await fetch(serverAddress + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: controller.signal, cache: "no-store" });
+    clearTimeout(timer);
+    let answer = await response.json();
+    return answer;
+}
+
+
 
 //Проверка связи
 async function checkServer()
@@ -45,6 +61,11 @@ async function checkServer()
     if (answer !== null)
     {
         await dbPut("meta", answer.server_time, "last_server_contact");
+        if (answer.user === null)
+        {
+            await dbDelete("meta", "user_login");
+            location.replace("/login.html");
+        }
     }
 
     return networkState;

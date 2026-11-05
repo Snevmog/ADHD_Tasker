@@ -64,6 +64,11 @@
     box-sizing: border-box;
 }
 
+[hidden]
+{
+    display: none !important;
+}
+
 body
 {
     margin: 0;
@@ -225,6 +230,113 @@ body
     background: var(--surface);
     color: var(--ink);
     font-weight: 600;
+}
+
+/*============================================================================
+  Вход
+*/
+
+.login-page
+{
+    padding-top: 120px;
+}
+
+.login-page .page-header, .login-page .page-content
+{
+    padding-left: 20px;
+    padding-right: 20px;
+}
+
+.login-page .segmented
+{
+    margin-top: 20px;
+}
+
+.login-page .list
+{
+    margin-top: 16px;
+}
+
+.field-row
+{
+    display: flex;
+    align-items: center;
+}
+
+.field-row + .field-row
+{
+    border-top: 1px solid var(--line);
+}
+
+.field-row input
+{
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    padding: 10px 12px;
+}
+
+.field-row input::placeholder
+{
+    color: var(--faint);
+}
+
+.eye-button
+{
+    display: flex;
+    align-items: center;
+    border: none;
+    background: transparent;
+    color: var(--faint);
+    padding: 0 12px;
+    cursor: pointer;
+}
+
+.form-message
+{
+    min-height: 18px;
+    margin: 8px 4px 0 4px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.form-message[data-type="error"]
+{
+    color: var(--danger);
+}
+
+.button-main
+{
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    border: none;
+    border-radius: 10px;
+    background: var(--ink);
+    color: var(--bg);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 13px 0;
+    cursor: pointer;
+}
+
+.button-main:disabled
+{
+    opacity: 0.6;
+}
+
+.login-hint
+{
+    margin-top: 14px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
 }
 
 /*============================================================================
