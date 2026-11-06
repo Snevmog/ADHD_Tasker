@@ -2,7 +2,7 @@
 //База на устройстве
 
 let databaseName = "adhd_tasker";
-let databaseVersion = 1;
+let databaseVersion = 2;
 let database = null;
 
 
@@ -24,11 +24,28 @@ function openDatabase()
                 newDatabase.createObjectStore("meta");
                 newDatabase.createObjectStore("queue", { autoIncrement: true });
             }
+
+            if (oldVersion < 2)
+            {
+                let tasks = newDatabase.createObjectStore("tasks", { keyPath: "id" });
+                tasks.createIndex("parent_id", "parent_id");
+                newDatabase.createObjectStore("folders", { keyPath: "id" });
+            }
         };
 
         request.onsuccess = function ()
         {
-            database = request.result;
+            let openedDatabase = request.result;
+            openedDatabase.onversionchange = function ()
+            {
+                openedDatabase.close();
+                if (database === openedDatabase)
+                {
+                    database = null;
+                }
+            };
+
+            database = openedDatabase;
             resolve(database);
         };
 
@@ -59,6 +76,57 @@ function requestToPromise(request)
             reject(request.error);
         };
     });
+}
+
+
+//Конец транзакции
+function transactionDone(transaction)
+{
+    return new Promise(function (resolve, reject)
+    {
+        transaction.oncomplete = function ()
+        {
+            resolve();
+        };
+
+        transaction.onerror = function ()
+        {
+            reject(transaction.error);
+        };
+
+        transaction.onabort = function ()
+        {
+            reject(transaction.error);
+        };
+    });
+}
+
+
+//Чтение всех записей
+async function dbGetAll(storeName)
+{
+    if (database === null)
+    {
+        await openDatabase();
+    }
+
+    let store = database.transaction(storeName, "readonly").objectStore(storeName);
+    let values = await requestToPromise(store.getAll());
+    return values;
+}
+
+
+//Чтение записей по индексу
+async function dbGetByIndex(storeName, indexName, value)
+{
+    if (database === null)
+    {
+        await openDatabase();
+    }
+
+    let index = database.transaction(storeName, "readonly").objectStore(storeName).index(indexName);
+    let values = await requestToPromise(index.getAll(value));
+    return values;
 }
 
 

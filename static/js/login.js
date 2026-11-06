@@ -114,6 +114,13 @@ async function sendLoginForm(event)
         return;
     }
 
+    let dataOwner = await dbGet("meta", "data_owner");
+    if (dataOwner !== undefined && dataOwner !== answer.login)
+    {
+        await dbDeleteAll();
+    }
+
+    await dbPut("meta", answer.login, "data_owner");
     await dbPut("meta", answer.login, "user_login");
     location.replace("/today.html");
 }
