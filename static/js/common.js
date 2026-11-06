@@ -16,6 +16,12 @@ let menuItems = [{ page: "today", file: "/today.html", title: "Сегодня", 
 //Нижнее меню
 function drawMenu()
 {
+    let menu = document.getElementById("bottom_menu");
+    if (menu === null)
+    {
+        return;
+    }
+
     let currentPage = document.body.dataset.page;
     let menuHtml = "";
 
@@ -30,7 +36,7 @@ function drawMenu()
         menuHtml += "<a href='" + i.file + "'" + currentMark + "><svg width='22' height='22' viewBox='0 0 22 22' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>" + i.icon + "</svg><span>" + i.title + "</span></a>";
     }
 
-    document.getElementById("bottom_menu").innerHTML = "<div class='bottom-nav-inner'>" + menuHtml + "</div>";
+    menu.innerHTML = "<div class='bottom-nav-inner'>" + menuHtml + "</div>";
 }
 
 

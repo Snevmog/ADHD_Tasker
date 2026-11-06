@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+    <title>Задача · ADHD_Tasker</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icons/icon-180.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Tasker">
+    <meta name="theme-color" content="#F6F7F9">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body data-page="task">
+<div class="page task-page">
+
+    <header class="card-header">
+        <a href="/all.html" class="header-link" id="cancel_link">Отмена</a>
+        <div class="card-title">Задача</div>
+        <button type="button" class="header-link header-link-main" id="done_button">Готово</button>
+    </header>
+
+    <main class="page-content">
+        <div class="card task-text">
+            <input type="text" class="task-title-field" id="field_title" placeholder="Название" maxlength="200">
+            <textarea class="task-description-field" id="field_description" placeholder="Описание" rows="1"></textarea>
+        </div>
+        <div class="form-message" data-type="error" id="card_message" hidden></div>
+
+        <div class="list task-group">
+            <div class="row picker-row"><span>Дедлайн</span><span class="row-value" id="deadline_text">–</span><input type="date" class="hidden-picker" id="field_deadline_date"></div>
+            <div class="row row-with-chips" id="deadline_time_row" hidden><span>Время дедлайна</span><span class="row-right value-box"><input type="text" inputmode="numeric" class="value-field" id="field_deadline_time" placeholder="–" maxlength="5" autocomplete="off"></span></div>
+            <div class="row chips-row" id="time_chips" hidden><button type="button" class="chip" data-time="12:00">12:00</button><button type="button" class="chip" data-time="15:00">15:00</button><button type="button" class="chip" data-time="18:00">18:00</button><button type="button" class="chip" data-time="21:00">21:00</button><div class="field-error" id="time_error" hidden>Укажите время, например 14:30</div></div>
+            <div class="row picker-row"><span>Дата выполнения</span><span class="row-value" id="date_text">–</span><input type="date" class="hidden-picker" id="field_date"></div>
+            <div class="row row-with-chips"><span>Нужно времени</span><span class="row-right value-box"><input type="text" inputmode="decimal" class="value-field" id="field_estimate" placeholder="–" maxlength="5" autocomplete="off"><span class="row-value" id="estimate_unit" hidden>ч</span></span></div>
+            <div class="row chips-row" id="estimate_chips"><button type="button" class="chip" data-hours="0.5">30 мин</button><button type="button" class="chip" data-hours="1">1 ч</button><button type="button" class="chip" data-hours="2">2 ч</button><button type="button" class="chip" data-hours="4">4 ч</button><button type="button" class="chip" data-hours="8">8 ч</button><div class="field-error" id="estimate_error" hidden>Укажите часы числом, например 1,5</div></div>
+        </div>
+
+        <div class="list task-group">
+            <label class="row"><span>Важная</span><span class="switch"><input type="checkbox" id="field_important"><span class="switch-track"></span></span></label>
+            <label class="row"><span>Быстрая <span class="row-note">– до 15 минут</span></span><span class="switch"><input type="checkbox" id="field_quick"><span class="switch-track"></span></span></label>
+        </div>
+
+        <button type="button" class="delete-button" id="delete_button" hidden>Удалить задачу</button>
+    </main>
+
+</div>
+
+<script src="/js/db.js"></script>
+<script src="/js/sync.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/tasks.js"></script>
+<script src="/js/card.js"></script>
+</body>
+</html>
