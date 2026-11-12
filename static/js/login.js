@@ -53,13 +53,6 @@ function showMessage(text, type)
 }
 
 
-//Показать или скрыть пароль
-function togglePassword()
-{
-    togglePasswords(document.getElementById("eye_button"), ["field_password", "field_repeat"]);
-}
-
-
 //Отправка формы
 async function sendLoginForm(event)
 {
@@ -139,7 +132,7 @@ async function startLoginPage()
         });
     }
 
-    document.getElementById("eye_button").addEventListener("click", togglePassword);
+    startEyeButtons();
     document.getElementById("login_form").addEventListener("submit", sendLoginForm);
     chooseMode("login");
 }

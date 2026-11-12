@@ -25,6 +25,7 @@ login_lock_time = 15 * 60
 folder_backups = os.path.join(folder_app, "backups")
 backups_to_keep = 14
 sync_batch = 100
+common_passwords = ["12345678", "123456789", "1234567890", "0123456789", "87654321", "987654321", "0987654321", "12341234", "12121212", "11223344", "11112222", "12344321", "123123123", "123321123", "147258369", "159357456", "11111111", "00000000", "22222222", "33333333", "44444444", "55555555", "66666666", "77777777", "88888888", "99999999", "password", "password1", "password12", "password123", "passw0rd", "p@ssw0rd", "qwerty12", "qwerty123", "qwerty1234", "qwertyui", "qwertyuiop", "qwerty123456", "123456qwerty", "123qweasd", "qweasdzxc", "qwe123qwe", "asdfghjk", "asdfghjkl", "zxcvbnm1", "1q2w3e4r", "1q2w3e4r5t", "1q2w3e4r5t6y", "q1w2e3r4", "q1w2e3r4t5", "1qaz2wsx", "1qazxsw2", "zaq12wsx", "zaq1zaq1", "abc12345", "abcd1234", "abcdefgh", "a1b2c3d4", "iloveyou", "iloveyou1", "sunshine", "princess", "football", "baseball", "superman", "starwars", "trustno1", "welcome1", "admin123", "administrator", "computer", "internet", "whatever", "letmein1", "michael1", "jennifer", "1111111111", "йцукенгш", "йцукенгшщз", "пароль123", "пароль12"]
 
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
@@ -141,6 +142,14 @@ def answer_with_session(token, login):
     response = make_response(jsonify({"status": "ok", "login": login}))
     response.set_cookie(cookie_name, token, max_age=cookie_max_age, secure=True, httponly=True, samesite="Strict")
     return response
+
+
+def password_problem(password, login):
+    if password.lower() in common_passwords:
+        return "Этот пароль слишком частый – его легко подобрать, придумайте другой"
+    if password.lower() == login.lower():
+        return "Пароль совпадает с логином – придумайте другой"
+    return None
 
 
 def write_login_log(connection, login, user_id, success):
@@ -299,6 +308,8 @@ def api_register():
         return answer_error("Логин – от 3 до 30 латинских букв и цифр", 400)
     if len(password) < 8 or len(password) > 128:
         return answer_error("Пароль – от 8 до 128 символов", 400)
+    if password_problem(password, login) is not None:
+        return answer_error(password_problem(password, login), 400)
 
     connection = open_database()
     login_taken = connection.execute("SELECT id FROM users WHERE login = ?", (login,)).fetchone()
@@ -423,6 +434,14 @@ def api_password():
         write_login_log(connection, user["login"], user["id"], 0)
         connection.close()
         return answer_error("Неверный текущий пароль", 400)
+
+    if new_password == current_password:
+        connection.close()
+        return answer_error("Новый пароль совпадает с текущим – придумайте другой", 400)
+
+    if password_problem(new_password, user["login"]) is not None:
+        connection.close()
+        return answer_error(password_problem(new_password, user["login"]), 400)
 
     connection.execute("UPDATE users SET password_hash = ? WHERE id = ?", (generate_password_hash(new_password), user["id"]))
     connection.execute("DELETE FROM sessions WHERE user_id = ? AND id != ?", (user["id"], user["session_id"]))

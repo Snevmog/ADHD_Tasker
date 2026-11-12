@@ -306,9 +306,9 @@ function showPasswordMessage(text, type)
 function clearPasswordSheet()
 {
     document.getElementById("password_form").reset();
-    if (document.getElementById("field_current").type === "text")
+    for (let i of document.querySelectorAll("#password_form .eye-open"))
     {
-        togglePasswords(document.getElementById("password_eye"), passwordFields);
+        togglePassword(i);
     }
     showPasswordMessage(passwordNote, "note");
 }
@@ -364,6 +364,12 @@ async function savePassword(event)
         document.getElementById("field_new").focus();
         return;
     }
+    if (newPassword === currentPassword)
+    {
+        showPasswordMessage("Новый пароль совпадает с текущим – придумайте другой", "error");
+        document.getElementById("field_new").focus();
+        return;
+    }
     if (newPassword !== repeat)
     {
         showPasswordMessage("Пароли не совпадают", "error");
@@ -408,10 +414,7 @@ async function savePassword(event)
 document.getElementById("password_button").addEventListener("click", openPasswordSheet);
 document.getElementById("password_cancel").addEventListener("click", closePasswordSheet);
 document.getElementById("password_form").addEventListener("submit", savePassword);
-document.getElementById("password_eye").addEventListener("click", function ()
-{
-    togglePasswords(document.getElementById("password_eye"), passwordFields);
-});
+startEyeButtons();
 document.getElementById("password_sheet").addEventListener("click", function (event)
 {
     if (event.target.id === "password_sheet")

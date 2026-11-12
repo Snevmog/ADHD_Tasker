@@ -31,8 +31,8 @@
         <form id="login_form" novalidate>
             <div class="list">
                 <div class="field-row"><input id="field_login" type="text" placeholder="Логин" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
-                <div class="field-row"><input id="field_password" type="password" placeholder="Пароль" autocomplete="current-password"><button type="button" class="eye-button" id="eye_button" aria-label="Показать пароль"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"></path><circle cx="10" cy="10" r="2.5"></circle></svg></button></div>
-                <div class="field-row" id="repeat_row" hidden><input id="field_repeat" type="password" placeholder="Пароль ещё раз" autocomplete="new-password"></div>
+                <div class="field-row"><input id="field_password" type="password" placeholder="Пароль" autocomplete="current-password"><button type="button" class="eye-button" id="eye_button" data-field="field_password" aria-label="Показать пароль"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"></path><circle cx="10" cy="10" r="2.5"></circle></svg></button></div>
+                <div class="field-row" id="repeat_row" hidden><input id="field_repeat" type="password" placeholder="Пароль ещё раз" autocomplete="new-password"><button type="button" class="eye-button" data-field="field_repeat" aria-label="Показать пароль"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"></path><circle cx="10" cy="10" r="2.5"></circle></svg></button></div>
             </div>
             <div class="form-message" id="login_message"></div>
             <button type="submit" class="button-main" id="login_button">Войти</button>

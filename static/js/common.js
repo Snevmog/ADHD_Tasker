@@ -59,10 +59,11 @@ function showTodayDate()
 }
 
 
-//Показать или скрыть пароли
-function togglePasswords(button, fieldIds)
+//Показать или скрыть пароль в своём поле
+function togglePassword(button)
 {
-    let show = document.getElementById(fieldIds[0]).type === "password";
+    let field = document.getElementById(button.dataset.field);
+    let show = field.type === "password";
     let type = "password";
     let label = "Показать пароль";
     if (show)
@@ -71,12 +72,22 @@ function togglePasswords(button, fieldIds)
         label = "Скрыть пароль";
     }
 
-    for (let i of fieldIds)
-    {
-        document.getElementById(i).type = type;
-    }
+    field.type = type;
     button.classList.toggle("eye-open", show);
     button.setAttribute("aria-label", label);
+}
+
+
+//Глазки у полей пароля
+function startEyeButtons()
+{
+    for (let i of document.querySelectorAll(".eye-button"))
+    {
+        i.addEventListener("click", function ()
+        {
+            togglePassword(i);
+        });
+    }
 }
 
 
