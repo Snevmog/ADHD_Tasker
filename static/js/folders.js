@@ -425,7 +425,7 @@ async function saveFolder()
 //Удаление папки
 async function removeFolder()
 {
-    if (!confirm("Удалить папку «" + editedFolder.name + "»? Задачи из неё останутся, но без папки."))
+    if (!await askConfirm("Удалить папку «" + editedFolder.name + "»? Задачи из неё останутся, но без папки.", "Удалить"))
     {
         return;
     }

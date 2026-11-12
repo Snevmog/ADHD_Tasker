@@ -1,7 +1,7 @@
 //============================================================================
 //Карточка задачи
 
-let backPages = { all: "/all.html", today: "/today.html" };
+let backPages = { all: "/all.html", today: "/today.html", archive: "/archive.html" };
 let backPage = "/all.html";
 let backName = "all";
 let taskId = null;
@@ -373,16 +373,20 @@ function fieldsState()
 
 
 //Выход без сохранения
-function cancelCard(event)
+async function cancelCard(event)
 {
     let changed = fieldsState() !== startState || selectedFolder !== startFolder;
-    if (changed && !confirm("Выйти без сохранения?"))
+    if (!changed)
     {
-        event.preventDefault();
+        if (event.type === "keydown")
+        {
+            location.replace(backPage);
+        }
         return;
     }
 
-    if (event.type === "keydown")
+    event.preventDefault();
+    if (await askConfirm("Выйти без сохранения?", "Выйти"))
     {
         location.replace(backPage);
     }
@@ -472,7 +476,7 @@ async function removeTask()
         question = question.slice(0, -1) + " вместе с подзадачами?";
     }
 
-    if (!confirm(question))
+    if (!await askConfirm(question, "Удалить"))
     {
         return;
     }

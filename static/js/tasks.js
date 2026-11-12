@@ -49,7 +49,7 @@ async function createTask(fields, id)
         id = newId();
     }
 
-    let task = { title: "", description: "", folder_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, is_important: false, is_quick: false, estimate: null, is_done: false, is_deleted: false, created_at: Date.now() };
+    let task = { title: "", description: "", folder_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, is_important: false, is_quick: false, estimate: null, is_done: false, done_at: null, closed_by: null, is_deleted: false, created_at: Date.now() };
     Object.assign(task, fields);
 
     let savedTask = await saveChanges("tasks", id, task);
@@ -60,6 +60,15 @@ async function createTask(fields, id)
 //Изменение задачи
 async function updateTask(id, changes)
 {
+    if (changes.is_done === true)
+    {
+        changes.done_at = Date.now();
+    }
+    if (changes.is_done === false)
+    {
+        changes.done_at = null;
+    }
+
     let savedTask = await saveChanges("tasks", id, changes);
     return savedTask;
 }
@@ -74,6 +83,46 @@ async function getTasks()
         return !task.is_deleted;
     });
     return tasks;
+}
+
+
+//Закрытие и открытие задачи вместе с подзадачами
+async function setTaskDone(id, isDone)
+{
+    await updateTask(id, { is_done: isDone, closed_by: null });
+    await setSubtasksDone(id, id, isDone);
+
+    if (!isDone)
+    {
+        let task = await dbGet("tasks", id);
+        while (task !== undefined && task.parent_id !== null)
+        {
+            task = await dbGet("tasks", task.parent_id);
+            if (task !== undefined && task.is_done)
+            {
+                await updateTask(task.id, { is_done: false, closed_by: null });
+            }
+        }
+    }
+}
+
+
+//Подзадачи вслед за задачей
+async function setSubtasksDone(parentId, rootId, isDone)
+{
+    for (let i of await getSubtasks(parentId))
+    {
+        if (isDone && !i.is_done)
+        {
+            await updateTask(i.id, { is_done: true, closed_by: rootId });
+        }
+        else if (!isDone && i.is_done && i.closed_by === rootId)
+        {
+            await updateTask(i.id, { is_done: false, closed_by: null });
+        }
+
+        await setSubtasksDone(i.id, rootId, isDone);
+    }
 }
 
 

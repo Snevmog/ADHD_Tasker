@@ -2,6 +2,7 @@
 //Подзадачи в карточке
 
 let taskLevel = 0;
+let parentTitle = "";
 
 
 
@@ -16,6 +17,10 @@ async function readTaskLevel(task)
 
     taskLevel = 1;
     let parent = await dbGet("tasks", task.parent_id);
+    if (parent !== undefined)
+    {
+        parentTitle = parent.title;
+    }
     if (parent !== undefined && parent.parent_id !== null)
     {
         taskLevel = 2;
@@ -37,7 +42,7 @@ function subtaskRow(task, isChild)
     check.setAttribute("aria-label", "Выполнено");
     check.addEventListener("click", async function ()
     {
-        await updateTask(task.id, { is_done: !task.is_done });
+        await setTaskDone(task.id, !task.is_done);
         await showSubtasks();
     });
 
@@ -51,7 +56,9 @@ function subtaskRow(task, isChild)
 
     let title = document.createElement("span");
     title.className = "task-title";
-    title.textContent = task.title;
+    let mark = document.createElement("span");
+    mark.className = "strike-mark";
+    title.append(mark, task.title);
 
     let arrow = document.createElement("span");
     arrow.className = "row-value";
@@ -198,6 +205,13 @@ async function startSubtasks()
     {
         document.getElementById("folder_section").hidden = true;
         document.getElementById("card_title").textContent = "Подзадача";
+        let parentText = document.getElementById("card_parent");
+        parentText.textContent = "в задаче «" + parentTitle + "»";
+        if (taskLevel === 2)
+        {
+            parentText.textContent = "в подзадаче «" + parentTitle + "»";
+        }
+        parentText.hidden = parentTitle === "";
         document.getElementById("delete_button").textContent = "Удалить подзадачу";
     }
 

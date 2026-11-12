@@ -253,7 +253,7 @@ async function logout(everywhere)
         question = "Не отправлено изменений: " + count + ". После выхода они пропадут. Всё равно выйти?";
     }
 
-    if (!confirm(question))
+    if (!await askConfirm(question, "Выйти"))
     {
         return;
     }

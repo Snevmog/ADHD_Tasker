@@ -1,343 +1,9 @@
 //============================================================================
 //Все задачи
 
-let monthShort = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
-let allTasks = [];
-let listFolders = [];
-let expandedTasks = [];
 let openSections = [];
+let week = 7 * 24 * 60 * 60 * 1000;
 
-
-
-//Сохранённое на устройстве
-function readSaved(name)
-{
-    try
-    {
-        let saved = JSON.parse(localStorage.getItem(name));
-        if (Array.isArray(saved))
-        {
-            return saved;
-        }
-    }
-    catch (error)
-    {
-    }
-    return [];
-}
-
-
-//Сохранение на устройстве
-function writeSaved(name, value)
-{
-    try
-    {
-        localStorage.setItem(name, JSON.stringify(value));
-    }
-    catch (error)
-    {
-    }
-}
-
-
-//Дата коротко
-function shortDate(text)
-{
-    let parts = text.split("-");
-    let date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    let today = new Date();
-    today.setHours(0, 0, 0, 0);
-    let days = Math.round((date - today) / (24 * 60 * 60 * 1000));
-
-    let result = date.getDate() + " " + monthShort[date.getMonth()];
-    if (days === 0)
-    {
-        result = "сегодня";
-    }
-    else if (days === 1)
-    {
-        result = "завтра";
-    }
-    else if (date.getFullYear() !== today.getFullYear())
-    {
-        result = result + " " + date.getFullYear();
-    }
-    return result;
-}
-
-
-//Дедлайн задачи для сравнения
-function deadlineKey(task)
-{
-    if (task.deadline_date === null || task.is_done)
-    {
-        return null;
-    }
-
-    let key = task.deadline_date + " " + (task.deadline_time || "23:59");
-    return key;
-}
-
-
-//Дедлайн задачи текстом
-function deadlineText(task)
-{
-    let text = shortDate(task.deadline_date);
-    if (task.deadline_time !== null)
-    {
-        text = text + ", " + task.deadline_time;
-    }
-    return text;
-}
-
-
-//Дедлайн задачи со словом «до»
-function deadlineLabel(task)
-{
-    let day = shortDate(task.deadline_date);
-    if (day !== "сегодня" && day !== "завтра")
-    {
-        return "до " + deadlineText(task);
-    }
-
-    if (task.deadline_time !== null)
-    {
-        day = day + " до " + task.deadline_time;
-    }
-    return day;
-}
-
-
-//Сравнение дедлайнов, без дедлайна ниже
-function compareKeys(a, b)
-{
-    if (a === b)
-    {
-        return 0;
-    }
-    if (a === null)
-    {
-        return 1;
-    }
-    if (b === null)
-    {
-        return -1;
-    }
-    if (a < b)
-    {
-        return -1;
-    }
-    return 1;
-}
-
-
-//Подзадачи по срочности
-function childrenOf(id)
-{
-    let children = allTasks.filter(function (task)
-    {
-        return task.parent_id === id;
-    });
-
-    children.sort(function (a, b)
-    {
-        if (a.is_done !== b.is_done)
-        {
-            return Number(a.is_done) - Number(b.is_done);
-        }
-        return compareKeys(nearestKey(a), nearestKey(b)) || a.created_at - b.created_at;
-    });
-    return children;
-}
-
-
-//Подзадача с ближайшим открытым дедлайном
-function nearestChild(task)
-{
-    let nearest = null;
-    for (let i of childrenOf(task.id))
-    {
-        for (let j of [i, nearestChild(i)])
-        {
-            if (j !== null && deadlineKey(j) !== null && (nearest === null || deadlineKey(j) < deadlineKey(nearest)))
-            {
-                nearest = j;
-            }
-        }
-    }
-    return nearest;
-}
-
-
-//Ближайший дедлайн задачи вместе с подзадачами
-function nearestKey(task)
-{
-    let key = deadlineKey(task);
-    let child = nearestChild(task);
-    if (child !== null && (key === null || deadlineKey(child) < key))
-    {
-        key = deadlineKey(child);
-    }
-    return key;
-}
-
-
-
-//============================================================================
-//Строки списка
-
-//Вторая строка задачи
-function taskMeta(task, level)
-{
-    let parts = [];
-
-    if (level === 0 && task.folder_id !== null)
-    {
-        let folder = listFolders.find(function (item)
-        {
-            return item.id === task.folder_id;
-        });
-        if (folder !== undefined)
-        {
-            let part = document.createElement("span");
-            part.className = "folder-name";
-            let dot = document.createElement("span");
-            dot.className = "folder-dot";
-            dot.style.background = folder.color;
-            part.append(dot, folder.name);
-            parts.push(part);
-        }
-    }
-
-    let children = childrenOf(task.id);
-    if (children.length > 0)
-    {
-        let done = children.filter(function (child)
-        {
-            return child.is_done;
-        });
-        parts.push(done.length + " из " + children.length);
-    }
-
-    let own = deadlineKey(task);
-    let child = nearestChild(task);
-    if (own !== null && child !== null && deadlineKey(child) < own)
-    {
-        parts.push(shortDate(child.deadline_date) + " → " + deadlineText(task));
-    }
-    else if (own !== null)
-    {
-        parts.push(deadlineLabel(task));
-    }
-    else if (child !== null)
-    {
-        parts.push(deadlineLabel(child));
-    }
-
-    let meta = document.createElement("span");
-    meta.className = "task-meta";
-    for (let i = 0; i < parts.length; i++)
-    {
-        if (i > 0)
-        {
-            meta.append(" · ");
-        }
-        meta.append(parts[i]);
-    }
-    return meta;
-}
-
-
-//Стрелка раскрытия
-function expandArrow()
-{
-    let arrow = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"></path></svg>';
-    return arrow;
-}
-
-
-//Строка задачи с раскрытыми подзадачами
-function taskRows(task, level)
-{
-    let row = document.createElement("div");
-    row.className = "row task-row task-level-" + level;
-    row.classList.toggle("task-done", task.is_done);
-
-    let check = document.createElement("button");
-    check.type = "button";
-    check.className = "task-check";
-    check.setAttribute("aria-label", "Выполнено");
-    check.addEventListener("click", async function ()
-    {
-        await updateTask(task.id, { is_done: !task.is_done });
-        await showTasks();
-    });
-
-    let link = document.createElement("a");
-    link.className = "list-link";
-    link.href = "/task.html?back=all&id=" + encodeURIComponent(task.id);
-
-    let title = document.createElement("span");
-    title.className = "task-title";
-    title.textContent = task.title;
-
-    let meta = taskMeta(task, level);
-    link.append(title);
-    if (meta.childNodes.length > 0)
-    {
-        link.append(meta);
-    }
-    row.append(check, link);
-
-    let rows = [row];
-    let children = childrenOf(task.id);
-    if (children.length > 0)
-    {
-        let expanded = expandedTasks.includes(task.id);
-        let button = document.createElement("button");
-        button.type = "button";
-        button.className = "expand-button";
-        button.classList.toggle("expand-open", expanded);
-        button.setAttribute("aria-label", "Подзадачи");
-        button.setAttribute("aria-expanded", String(expanded));
-        button.innerHTML = expandArrow();
-        button.addEventListener("click", function ()
-        {
-            toggleExpanded(task.id);
-        });
-        row.append(button);
-
-        if (expanded)
-        {
-            for (let i of children)
-            {
-                rows.push(...taskRows(i, level + 1));
-            }
-        }
-    }
-
-    return rows;
-}
-
-
-//Раскрытие подзадач
-function toggleExpanded(id)
-{
-    if (expandedTasks.includes(id))
-    {
-        expandedTasks = expandedTasks.filter(function (item)
-        {
-            return item !== id;
-        });
-    }
-    else
-    {
-        expandedTasks.push(id);
-    }
-
-    writeSaved("expanded_tasks", expandedTasks);
-    showTasks();
-}
 
 
 //Раскрытие раздела
@@ -356,15 +22,38 @@ function toggleSection(name)
     }
 
     writeSaved("open_sections", openSections);
-    showTasks();
+    showList();
+}
+
+
+//Строка перехода в архив
+function archiveRow(count)
+{
+    let row = document.createElement("a");
+    row.className = "row archive-row";
+    row.href = "/archive.html";
+
+    let title = document.createElement("span");
+    title.textContent = "Архив";
+
+    let value = document.createElement("span");
+    value.className = "row-value";
+    value.textContent = "›";
+    if (count > 0)
+    {
+        value.textContent = count + " ›";
+    }
+
+    row.append(title, value);
+    return row;
 }
 
 
 //Раздел списка
-function taskSection(name, title, tasks)
+function taskSection(name, title, tasks, footer)
 {
     let section = document.createElement("div");
-    if (tasks.length === 0)
+    if (tasks.length === 0 && footer === null)
     {
         return section;
     }
@@ -384,7 +73,10 @@ function taskSection(name, title, tasks)
 
         let count = document.createElement("span");
         count.className = "section-count";
-        count.textContent = tasks.length;
+        if (tasks.length > 0)
+        {
+            count.textContent = tasks.length;
+        }
 
         header.append(nameText, count);
         header.insertAdjacentHTML("beforeend", expandArrow());
@@ -403,6 +95,10 @@ function taskSection(name, title, tasks)
         {
             list.append(...taskRows(i, 0));
         }
+        if (footer !== null)
+        {
+            list.append(footer);
+        }
         section.append(list);
     }
 
@@ -415,14 +111,14 @@ function taskSection(name, title, tasks)
 //Список задач
 
 //Отрисовка всех разделов
-async function showTasks()
+async function showList()
 {
-    allTasks = await getTasks();
-    listFolders = await getFolders();
+    await loadList();
 
     let urgent = [];
     let noDeadline = [];
     let done = [];
+    let archived = 0;
     for (let i of allTasks)
     {
         if (i.parent_id !== null)
@@ -430,7 +126,11 @@ async function showTasks()
             continue;
         }
 
-        if (i.is_done)
+        if (i.is_done && doneTime(i) < Date.now() - week)
+        {
+            archived = archived + 1;
+        }
+        else if (i.is_done)
         {
             done.push(i);
         }
@@ -454,13 +154,19 @@ async function showTasks()
     });
     done.sort(function (a, b)
     {
-        return (b.updated_at || 0) - (a.updated_at || 0);
+        return doneTime(b) - doneTime(a);
     });
 
-    let box = document.getElementById("task_sections");
-    box.replaceChildren(taskSection("urgent", "", urgent), taskSection("no_deadline", "Без срока", noDeadline), taskSection("done", "Выполненные", done));
+    let footer = null;
+    if (done.length > 0 || archived > 0)
+    {
+        footer = archiveRow(archived);
+    }
 
-    let isEmpty = urgent.length + noDeadline.length + done.length === 0;
+    let box = document.getElementById("task_sections");
+    box.replaceChildren(taskSection("urgent", "", urgent, null), taskSection("no_deadline", "Без срока", noDeadline, null), taskSection("done", "Выполненные", done, footer));
+
+    let isEmpty = urgent.length + noDeadline.length + done.length + archived === 0;
     box.hidden = isEmpty;
     document.getElementById("task_empty").hidden = !isEmpty;
 }
@@ -470,6 +176,6 @@ async function showTasks()
 //============================================================================
 //Запуск
 
-expandedTasks = readSaved("expanded_tasks");
+listBack = "all";
 openSections = readSaved("open_sections");
-window.addEventListener("pageshow", showTasks);
+window.addEventListener("pageshow", showList);

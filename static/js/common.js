@@ -103,6 +103,113 @@ async function startPage()
 
 
 //============================================================================
+//Подтверждение
+
+//Окно подтверждения, по умолчанию «Отмена»
+function askConfirm(question, actionText)
+{
+    return new Promise(function (resolve)
+    {
+        let lastFocus = document.activeElement;
+        let pageParts = [...document.body.children];
+
+        let backdrop = document.createElement("div");
+        backdrop.className = "sheet-backdrop confirm-backdrop";
+
+        let sheet = document.createElement("div");
+        sheet.className = "confirm-sheet";
+        sheet.setAttribute("role", "alertdialog");
+        sheet.setAttribute("aria-modal", "true");
+        sheet.setAttribute("aria-describedby", "confirm_text");
+
+        let box = document.createElement("div");
+        box.className = "confirm-box";
+
+        let text = document.createElement("div");
+        text.className = "confirm-text";
+        text.id = "confirm_text";
+        text.textContent = question;
+
+        let action = document.createElement("button");
+        action.type = "button";
+        action.className = "confirm-button confirm-action";
+        action.textContent = actionText;
+
+        let cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "confirm-button confirm-cancel";
+        cancel.textContent = "Отмена";
+
+        box.append(text, action);
+        sheet.append(box, cancel);
+        backdrop.append(sheet);
+
+        function close(answer)
+        {
+            window.removeEventListener("keydown", onKey, true);
+            backdrop.remove();
+            for (let i of pageParts)
+            {
+                i.inert = false;
+            }
+            if (lastFocus !== null)
+            {
+                lastFocus.focus();
+            }
+            resolve(answer);
+        }
+
+        function onKey(event)
+        {
+            if (event.key === "Escape")
+            {
+                event.preventDefault();
+                event.stopPropagation();
+                close(false);
+            }
+            else if (event.key === "Tab")
+            {
+                event.preventDefault();
+                if (document.activeElement === cancel)
+                {
+                    action.focus();
+                }
+                else
+                {
+                    cancel.focus();
+                }
+            }
+        }
+
+        action.addEventListener("click", function ()
+        {
+            close(true);
+        });
+        cancel.addEventListener("click", function ()
+        {
+            close(false);
+        });
+        backdrop.addEventListener("click", function (event)
+        {
+            if (event.target === backdrop)
+            {
+                close(false);
+            }
+        });
+        window.addEventListener("keydown", onKey, true);
+
+        for (let i of pageParts)
+        {
+            i.inert = true;
+        }
+        document.body.append(backdrop);
+        cancel.focus();
+    });
+}
+
+
+
+//============================================================================
 //Запуск
 
 if (document.body.dataset.page !== "login")
