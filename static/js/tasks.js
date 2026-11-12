@@ -128,3 +128,27 @@ async function getFolders()
     });
     return folders;
 }
+
+
+//Изменение папки
+async function updateFolder(id, changes)
+{
+    let savedFolder = await saveChanges("folders", id, changes);
+    return savedFolder;
+}
+
+
+//Удаление папки
+async function deleteFolder(id)
+{
+    let tasks = await getTasks();
+    for (let i of tasks)
+    {
+        if (i.folder_id === id)
+        {
+            await saveChanges("tasks", i.id, { folder_id: null });
+        }
+    }
+
+    await saveChanges("folders", id, { is_deleted: true });
+}

@@ -64,6 +64,15 @@ function registerServiceWorker()
 {
     if ("serviceWorker" in navigator)
     {
+        let hadOldVersion = navigator.serviceWorker.controller !== null;
+        navigator.serviceWorker.addEventListener("controllerchange", function ()
+        {
+            if (hadOldVersion)
+            {
+                location.reload();
+            }
+        });
+
         navigator.serviceWorker.register("/sw.js").then(function (registration)
         {
             console.log("Service worker зарегистрирован:", registration.scope);

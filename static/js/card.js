@@ -10,6 +10,7 @@ let timeValid = true;
 let estimate = null;
 let estimateValid = true;
 let startState = "";
+let startFolder = null;
 
 
 
@@ -227,7 +228,7 @@ function openPicker(input)
 //Значения полей
 function readFields()
 {
-    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), date: document.getElementById("field_date").value || null, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: deadlineTime, estimate: estimate, is_important: document.getElementById("field_important").checked, is_quick: document.getElementById("field_quick").checked };
+    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), folder_id: selectedFolder, date: document.getElementById("field_date").value || null, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: deadlineTime, estimate: estimate, is_important: document.getElementById("field_important").checked, is_quick: document.getElementById("field_quick").checked };
 
     if (fields.deadline_date === null)
     {
@@ -247,6 +248,7 @@ function fillFields(task)
     document.getElementById("field_deadline_date").value = task.deadline_date || "";
     document.getElementById("field_deadline_time").value = task.deadline_time || "";
     deadlineTime = task.deadline_time;
+    selectedFolder = task.folder_id;
     document.getElementById("field_important").checked = task.is_important;
     document.getElementById("field_quick").checked = task.is_quick;
     estimate = task.estimate;
@@ -260,7 +262,9 @@ function fillFields(task)
 //Снимок полей
 function fieldsState()
 {
-    let state = JSON.stringify(readFields()) + document.getElementById("field_deadline_time").value + document.getElementById("field_estimate").value;
+    let fields = readFields();
+    delete fields.folder_id;
+    let state = JSON.stringify(fields) + document.getElementById("field_deadline_time").value + document.getElementById("field_estimate").value;
     return state;
 }
 
@@ -268,7 +272,8 @@ function fieldsState()
 //Выход без сохранения
 function cancelCard(event)
 {
-    if (fieldsState() !== startState && !confirm("Выйти без сохранения?"))
+    let changed = fieldsState() !== startState || selectedFolder !== startFolder;
+    if (changed && !confirm("Выйти без сохранения?"))
     {
         event.preventDefault();
         return;
@@ -384,6 +389,8 @@ async function startCard()
         document.getElementById("field_title").focus();
     }
 
+    await startFolders();
+    startFolder = selectedFolder;
     startState = fieldsState();
 
     for (let i of document.querySelectorAll(".hidden-picker"))
@@ -434,9 +441,18 @@ async function startCard()
     });
     document.addEventListener("keydown", function (event)
     {
-        if (event.key === "Escape")
+        if (event.key !== "Escape")
+        {
+            return;
+        }
+
+        if (document.getElementById("folder_sheet").hidden)
         {
             cancelCard(event);
+        }
+        else
+        {
+            closeFolderSheet();
         }
     });
     document.getElementById("delete_button").addEventListener("click", removeTask);

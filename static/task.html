@@ -28,6 +28,9 @@
         </div>
         <div class="form-message" data-type="error" id="card_message" hidden></div>
 
+        <div class="folder-head"><span class="folder-title">Папка</span><button type="button" class="header-link" id="folder_edit_link" hidden>Изменить</button></div>
+        <div class="folder-chips" id="folder_chips"></div>
+
         <div class="list task-group">
             <div class="row picker-row"><span>Дедлайн</span><span class="row-value" id="deadline_text">–</span><input type="date" class="hidden-picker" id="field_deadline_date"></div>
             <div class="row row-with-chips" id="deadline_time_row" hidden><span>Время дедлайна</span><span class="row-right value-box"><input type="text" inputmode="numeric" class="value-field" id="field_deadline_time" placeholder="–" maxlength="5" autocomplete="off"></span></div>
@@ -47,10 +50,39 @@
 
 </div>
 
+<div class="sheet-backdrop" id="folder_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="sheet_cancel">Отмена</button>
+            <div class="card-title" id="sheet_title">Новая папка</div>
+            <button type="button" class="header-link header-link-main" id="sheet_done">Готово</button>
+        </div>
+
+        <div id="folder_list_view" hidden>
+            <div class="list" id="folder_list"></div>
+        </div>
+
+        <div id="folder_edit_view">
+            <div class="card task-text"><input type="text" class="task-title-field" id="folder_name" placeholder="Название" maxlength="40" autocomplete="off"></div>
+            <div class="form-message" data-type="error" id="folder_message" hidden></div>
+            <div class="folder-head"><span class="folder-title">Цвет</span></div>
+            <div class="color-row"><span class="color-presets" id="folder_colors"></span><button type="button" class="color-button color-custom" id="folder_custom" title="Свой цвет" aria-label="Свой цвет"></button></div>
+            <div class="custom-color" id="custom_color_panel" hidden>
+                <div class="color-area" id="color_area"><div class="color-area-knob" id="color_area_knob"></div></div>
+                <input type="range" class="hue-slider" id="hue_slider" min="0" max="359" step="1" aria-label="Оттенок">
+                <div class="hex-row"><span>HEX</span><input type="text" class="value-field hex-field" id="hex_field" maxlength="7" autocomplete="off" spellcheck="false" autocapitalize="characters"></div>
+                <div class="field-error" id="hex_error" hidden>Укажите цвет, например #2E6E8E</div>
+            </div>
+            <button type="button" class="delete-button" id="folder_delete" hidden>Удалить папку</button>
+        </div>
+    </div>
+</div>
+
 <script src="/js/db.js"></script>
 <script src="/js/sync.js"></script>
 <script src="/js/common.js"></script>
 <script src="/js/tasks.js"></script>
+<script src="/js/folders.js"></script>
 <script src="/js/card.js"></script>
 </body>
 </html>
