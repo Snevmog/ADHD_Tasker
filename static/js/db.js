@@ -130,6 +130,21 @@ async function dbGetByIndex(storeName, indexName, value)
 }
 
 
+//Первые записи вместе с номерами
+async function dbGetFirst(storeName, count)
+{
+    if (database === null)
+    {
+        await openDatabase();
+    }
+
+    let store = database.transaction(storeName, "readonly").objectStore(storeName);
+    let keys = await requestToPromise(store.getAllKeys(null, count));
+    let values = await requestToPromise(store.getAll(null, count));
+    return { keys: keys, values: values };
+}
+
+
 //Чтение значения
 async function dbGet(storeName, key)
 {

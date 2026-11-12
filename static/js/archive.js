@@ -124,7 +124,7 @@ async function showList()
     empty.textContent = "Ничего не нашлось";
     if (archived.length === 0)
     {
-        empty.textContent = "В архиве пока пусто – сюда попадают задачи, закрытые больше недели назад";
+        empty.textContent = "В архиве пока пусто – здесь будут задачи, закрытые больше недели назад";
     }
 }
 
@@ -136,3 +136,4 @@ async function showList()
 listBack = "archive";
 document.getElementById("archive_search").addEventListener("input", showList);
 window.addEventListener("pageshow", showList);
+window.addEventListener("datachange", showList);

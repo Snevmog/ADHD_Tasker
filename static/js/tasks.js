@@ -33,6 +33,7 @@ async function saveChanges(storeName, id, changes)
     transaction.objectStore("queue").add({ store: storeName, id: id, changes: changes, time: now });
 
     await transactionDone(transaction);
+    scheduleSync();
     return record;
 }
 

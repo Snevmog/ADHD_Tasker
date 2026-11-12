@@ -4,6 +4,7 @@ import sqlite3
 import time
 import hashlib
 import secrets
+import json
 from urllib.parse import urlparse
 from flask import Flask, jsonify, redirect, request, make_response, send_from_directory
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -21,7 +22,12 @@ cookie_max_age = 400 * 24 * 60 * 60
 login_attempts = 5
 login_lock_time = 15 * 60
 
+folder_backups = os.path.join(folder_app, "backups")
+backups_to_keep = 14
+sync_batch = 100
+
 app = Flask(__name__, static_folder=None)
+app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 
 
 
@@ -50,7 +56,9 @@ migration_1 = ["CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, login 
 
 migration_2 = ["ALTER TABLE users DROP COLUMN failed_attempts", "ALTER TABLE users DROP COLUMN locked_until", "CREATE INDEX login_log_login ON login_log (login, created_at)"] # попытки входа считаю по журналу
 
-migrations = [migration_1, migration_2]
+migration_3 = ["CREATE TABLE tasks (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', folder_id TEXT, parent_id TEXT, date TEXT, deadline_date TEXT, deadline_time TEXT, is_important INTEGER NOT NULL DEFAULT 0, is_quick INTEGER NOT NULL DEFAULT 0, estimate REAL, is_done INTEGER NOT NULL DEFAULT 0, done_at INTEGER, closed_by TEXT, is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE TABLE folders (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL DEFAULT '', color TEXT NOT NULL DEFAULT '#2E6E8E', is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE INDEX tasks_user_seq ON tasks (user_id, seq)", "CREATE INDEX folders_user_seq ON folders (user_id, seq)", "ALTER TABLE users ADD COLUMN data_version INTEGER NOT NULL DEFAULT 0"] # задачи и папки, версия данных пользователя
+
+migrations = [migration_1, migration_2, migration_3]
 
 connection = open_database()
 database_version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -166,6 +174,100 @@ def add_security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
     return response
+
+
+
+#============================================================================
+# Синхронизация
+
+task_fields = {"title": "text", "description": "text", "folder_id": "id", "parent_id": "id", "date": "date", "deadline_date": "date", "deadline_time": "time", "is_important": "bool", "is_quick": "bool", "estimate": "number", "is_done": "bool", "done_at": "number", "closed_by": "id", "is_deleted": "bool", "created_at": "number"}
+folder_fields = {"name": "text", "color": "color", "is_deleted": "bool", "created_at": "number"}
+sync_tables = {"tasks": task_fields, "folders": folder_fields}
+bool_fields = ["is_important", "is_quick", "is_done", "is_deleted"]
+
+
+def value_is_valid(kind, value):
+    if kind == "bool":
+        return isinstance(value, bool)
+    if kind == "text":
+        return isinstance(value, str) and len(value) <= 10000
+    if kind == "color":
+        return isinstance(value, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", value) is not None
+    if value is None:
+        return True
+    if kind == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value < 10 ** 14
+    if kind == "id":
+        return isinstance(value, str) and re.fullmatch(r"[0-9a-f-]{36}", value) is not None
+    if kind == "date":
+        return isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) is not None
+    if kind == "time":
+        return isinstance(value, str) and re.fullmatch(r"\d{2}:\d{2}", value) is not None
+    return False
+
+
+def make_daily_backup():
+    backup_path = os.path.join(folder_backups, "tasker-" + time.strftime("%Y-%m-%d") + ".db")
+    if os.path.exists(backup_path):
+        return
+
+    os.makedirs(folder_backups, exist_ok=True)
+    source = open_database()
+    target = sqlite3.connect(backup_path)
+    source.backup(target)
+    target.close()
+    source.close()
+
+    for name in sorted(os.listdir(folder_backups))[:-backups_to_keep]:
+        os.remove(os.path.join(folder_backups, name))
+
+
+def apply_change(connection, user_id, change, time_shift, version):
+    if not isinstance(change, dict) or change.get("store") not in sync_tables or not isinstance(change.get("id"), str) or not value_is_valid("id", change["id"]) or not isinstance(change.get("changes"), dict) or not value_is_valid("number", change.get("time")) or change.get("time") is None:
+        return False
+
+    table = change["store"]
+    change_time = int(change["time"] + time_shift)
+    record = connection.execute("SELECT user_id, is_deleted, updated_at, field_times FROM " + table + " WHERE id = ?", (change["id"],)).fetchone()
+    if record is not None and (record["user_id"] != user_id or record["is_deleted"] == 1):
+        return False
+
+    field_times = {}
+    updated_at = change_time
+    if record is not None:
+        field_times = json.loads(record["field_times"])
+        updated_at = max(record["updated_at"], change_time)
+
+    new_values = {}
+    for field, value in change["changes"].items():
+        if field not in sync_tables[table] or not value_is_valid(sync_tables[table][field], value):
+            continue
+        if (field == "is_deleted" and value is True) or change_time >= field_times.get(field, 0):
+            new_values[field] = value
+            field_times[field] = change_time
+
+    if len(new_values) == 0:
+        return False
+
+    if record is None:
+        connection.execute("INSERT INTO " + table + " (id, user_id, created_at) VALUES (?, ?, ?)", (change["id"], user_id, change_time))
+
+    new_values["updated_at"] = updated_at
+    new_values["field_times"] = json.dumps(field_times)
+    new_values["seq"] = version
+    set_part = ", ".join(name + " = ?" for name in new_values)
+    connection.execute("UPDATE " + table + " SET " + set_part + " WHERE id = ?", (*new_values.values(), change["id"]))
+    return True
+
+
+def record_for_device(row):
+    record = dict(row)
+    for name in ["user_id", "field_times", "seq"]:
+        del record[name]
+    for name in bool_fields:
+        if name in record:
+            record[name] = record[name] == 1
+    return record
 
 
 
@@ -296,6 +398,49 @@ def api_logout():
     response = make_response(jsonify({"status": "ok"}))
     response.delete_cookie(cookie_name, secure=True, httponly=True, samesite="Strict")
     return response
+
+
+@app.route("/api/sync", methods=["POST"])
+def api_sync():
+    data = request.get_json(silent=True) or {}
+    changes = data.get("changes")
+    cursor = data.get("cursor")
+    sent_at = data.get("sent_at")
+    if not isinstance(changes, list) or len(changes) > sync_batch or not isinstance(cursor, int) or isinstance(cursor, bool) or cursor < 0 or not value_is_valid("number", sent_at) or sent_at is None:
+        return answer_error("Неверный запрос", 400)
+
+    connection = open_database()
+    user = current_user(connection)
+    if user is None:
+        connection.close()
+        return answer_error("Нужно войти", 401)
+
+    make_daily_backup()
+
+    connection.execute("BEGIN IMMEDIATE")
+    data_version = connection.execute("SELECT data_version FROM users WHERE id = ?", (user["id"],)).fetchone()[0]
+    if cursor > data_version:
+        cursor = 0
+
+    time_shift = time.time() * 1000 - sent_at
+    changed = False
+    for i in changes:
+        if apply_change(connection, user["id"], i, time_shift, data_version + 1):
+            changed = True
+
+    if changed:
+        data_version = data_version + 1
+        connection.execute("UPDATE users SET data_version = ? WHERE id = ?", (data_version, user["id"]))
+
+    records = {}
+    for table in sync_tables:
+        rows = connection.execute("SELECT * FROM " + table + " WHERE user_id = ? AND seq > ?", (user["id"], cursor)).fetchall()
+        records[table] = [record_for_device(i) for i in rows]
+
+    connection.commit()
+    connection.close()
+
+    return jsonify({"status": "ok", "cursor": data_version, "records": records})
 
 
 

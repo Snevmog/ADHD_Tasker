@@ -68,12 +68,12 @@ async function showInfo()
     document.getElementById("info_network").textContent = networkNames[networkState];
     document.getElementById("info_version").textContent = appVersion;
 
-    let lastContact = await dbGet("meta", "last_server_contact");
-    if (lastContact)
+    let lastSync = await dbGet("meta", "last_sync");
+    if (lastSync)
     {
-        let date = new Date(lastContact * 1000);
+        let date = new Date(lastSync);
         let timeText = String(date.getHours()).padStart(2, "0") + ":" + String(date.getMinutes()).padStart(2, "0");
-        document.getElementById("info_last_contact").textContent = dateText(date) + ", " + timeText;
+        document.getElementById("info_last_sync").textContent = dateText(date) + ", " + timeText;
     }
 
     document.getElementById("info_queue").textContent = await dbCount("queue");
@@ -247,6 +247,7 @@ async function logout(everywhere)
         question = "Выйти на всех устройствах?";
     }
 
+    await syncData();
     let count = await dbCount("queue");
     if (count > 0)
     {

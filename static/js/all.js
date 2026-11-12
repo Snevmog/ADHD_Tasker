@@ -179,3 +179,4 @@ async function showList()
 listBack = "all";
 openSections = readSaved("open_sections");
 window.addEventListener("pageshow", showList);
+window.addEventListener("datachange", showList);
