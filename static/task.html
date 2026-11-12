@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+    <title>Задача · ADHD_Tasker</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icons/icon-180.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Tasker">
+    <meta name="theme-color" content="#F6F7F9">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body data-page="task">
+<div class="page task-page">
+
+    <header class="card-header">
+        <a href="/all.html" class="header-link" id="cancel_link">Отмена</a>
+        <div class="card-heading"><div class="card-title" id="card_title">Задача</div><div class="card-parent" id="card_parent" hidden></div></div>
+        <button type="button" class="header-link header-link-main" id="done_button">Сохранить</button>
+    </header>
+
+    <main class="page-content">
+        <div class="card task-text">
+            <input type="text" class="task-title-field" id="field_title" placeholder="Название" maxlength="200">
+            <textarea class="task-description-field" id="field_description" placeholder="Описание" rows="1"></textarea>
+        </div>
+        <div class="form-message" data-type="error" id="card_message" hidden></div>
+
+        <div id="folder_section">
+            <div class="folder-head"><span class="folder-title">Папка</span><button type="button" class="header-link" id="folder_edit_link" hidden>Изменить</button></div>
+            <div class="folder-chips" id="folder_chips"></div>
+        </div>
+
+        <div class="list task-group">
+            <div class="row picker-row"><span>Дедлайн</span><span class="row-value" id="deadline_text">–</span><input type="date" class="hidden-picker" id="field_deadline_date"></div>
+            <div class="row row-with-chips" id="deadline_time_row" hidden><span>Время дедлайна</span><span class="row-right value-box"><input type="text" inputmode="numeric" class="value-field" id="field_deadline_time" placeholder="–" maxlength="5" autocomplete="off"></span></div>
+            <div class="row chips-row" id="time_chips" hidden><button type="button" class="chip" data-time="12:00">12:00</button><button type="button" class="chip" data-time="15:00">15:00</button><button type="button" class="chip" data-time="18:00">18:00</button><button type="button" class="chip" data-time="21:00">21:00</button><div class="field-error" id="time_error" hidden>Укажите время, например 14:30</div><div class="field-error" id="deadline_error" hidden></div></div>
+            <div class="row picker-row"><span>Дата выполнения</span><span class="row-value" id="date_text">–</span><input type="date" class="hidden-picker" id="field_date"></div>
+            <div class="row row-with-chips"><span>Нужно времени</span><span class="row-right value-box"><input type="text" inputmode="decimal" class="value-field" id="field_estimate" placeholder="–" maxlength="5" autocomplete="off"><span class="row-value" id="estimate_unit" hidden>ч</span></span></div>
+            <div class="row chips-row" id="estimate_chips"><button type="button" class="chip" data-hours="0.5">30 мин</button><button type="button" class="chip" data-hours="1">1 ч</button><button type="button" class="chip" data-hours="2">2 ч</button><button type="button" class="chip" data-hours="4">4 ч</button><button type="button" class="chip" data-hours="8">8 ч</button><div class="field-error" id="estimate_error" hidden>Укажите часы числом, например 1,5</div></div>
+        </div>
+
+        <div class="list task-group">
+            <label class="row"><span>Важная</span><span class="switch"><input type="checkbox" id="field_important"><span class="switch-track"></span></span></label>
+            <label class="row"><span>Быстрая <span class="row-note">– до 15 минут</span></span><span class="switch"><input type="checkbox" id="field_quick"><span class="switch-track"></span></span></label>
+        </div>
+
+        <div id="subtask_section">
+            <div class="folder-head"><span class="folder-title">Подзадачи</span></div>
+            <div class="list" id="subtask_list"><button type="button" class="list-button add-subtask" id="subtask_add">+ Подзадача</button></div>
+        </div>
+
+        <button type="button" class="delete-button" id="delete_button" hidden>Удалить задачу</button>
+    </main>
+
+</div>
+
+<div class="sheet-backdrop" id="folder_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="sheet_cancel">Отмена</button>
+            <div class="card-title" id="sheet_title">Новая папка</div>
+            <button type="button" class="header-link header-link-main" id="sheet_done">Сохранить</button>
+        </div>
+
+        <div id="folder_list_view" hidden>
+            <div class="list" id="folder_list"></div>
+        </div>
+
+        <div id="folder_edit_view">
+            <div class="card task-text"><input type="text" class="task-title-field" id="folder_name" placeholder="Название" maxlength="40" autocomplete="off"></div>
+            <div class="form-message" data-type="error" id="folder_message" hidden></div>
+            <div class="folder-head"><span class="folder-title">Цвет</span></div>
+            <div class="color-row"><span class="color-presets" id="folder_colors"></span><button type="button" class="color-button color-custom" id="folder_custom" title="Свой цвет" aria-label="Свой цвет"></button></div>
+            <div class="custom-color" id="custom_color_panel" hidden>
+                <div class="color-area" id="color_area"><div class="color-area-knob" id="color_area_knob"></div></div>
+                <input type="range" class="hue-slider" id="hue_slider" min="0" max="359" step="1" aria-label="Оттенок">
+                <div class="hex-row"><span>HEX</span><input type="text" class="value-field hex-field" id="hex_field" maxlength="7" autocomplete="off" spellcheck="false" autocapitalize="characters"></div>
+                <div class="field-error" id="hex_error" hidden>Укажите цвет, например #2E6E8E</div>
+            </div>
+            <button type="button" class="delete-button" id="folder_delete" hidden>Удалить папку</button>
+        </div>
+    </div>
+</div>
+
+<script src="/js/db.js"></script>
+<script src="/js/sync.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/tasks.js"></script>
+<script src="/js/folders.js"></script>
+<script src="/js/subtasks.js"></script>
+<script src="/js/card.js"></script>
+</body>
+</html>

@@ -24,16 +24,21 @@
     </header>
 
     <main class="page-content">
-        <div class="empty">Сильно постараюсь здесь сделать все задачи с дедлайнами (по возможности)</div>
+        <div class="task-sections" id="task_sections" hidden></div>
+        <div class="empty" id="task_empty" hidden>Пока пусто – добавьте первую задачу</div>
     </main>
 
 </div>
+
+<a href="/task.html?back=all" class="add-button" aria-label="Новая задача"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></a>
 
 <nav class="bottom-nav" id="bottom_menu"></nav>
 
 <script src="/js/db.js"></script>
 <script src="/js/sync.js"></script>
 <script src="/js/common.js"></script>
-<script>startPage();</script>
+<script src="/js/tasks.js"></script>
+<script src="/js/list.js"></script>
+<script src="/js/all.js"></script>
 </body>
 </html>

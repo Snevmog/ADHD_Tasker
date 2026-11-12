@@ -1,0 +1,209 @@
+//============================================================================
+//Задачи и папки
+
+//Новый номер записи
+function newId()
+{
+    let id = crypto.randomUUID();
+    return id;
+}
+
+
+//Сохранение изменений и запись в очередь
+async function saveChanges(storeName, id, changes)
+{
+    if (database === null)
+    {
+        await openDatabase();
+    }
+
+    let now = Date.now();
+    let transaction = database.transaction([storeName, "queue"], "readwrite");
+    let store = transaction.objectStore(storeName);
+
+    let record = await requestToPromise(store.get(id));
+    if (record === undefined)
+    {
+        record = { id: id };
+    }
+
+    Object.assign(record, changes);
+    record.updated_at = now;
+    store.put(record);
+    transaction.objectStore("queue").add({ store: storeName, id: id, changes: changes, time: now });
+
+    await transactionDone(transaction);
+    scheduleSync();
+    return record;
+}
+
+
+
+//============================================================================
+//Задачи
+
+//Новая задача
+async function createTask(fields, id)
+{
+    if (id === undefined)
+    {
+        id = newId();
+    }
+
+    let task = { title: "", description: "", folder_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, is_important: false, is_quick: false, estimate: null, is_done: false, done_at: null, closed_by: null, is_deleted: false, created_at: Date.now() };
+    Object.assign(task, fields);
+
+    let savedTask = await saveChanges("tasks", id, task);
+    return savedTask;
+}
+
+
+//Изменение задачи
+async function updateTask(id, changes)
+{
+    if (changes.is_done === true)
+    {
+        changes.done_at = Date.now();
+    }
+    if (changes.is_done === false)
+    {
+        changes.done_at = null;
+    }
+
+    let savedTask = await saveChanges("tasks", id, changes);
+    return savedTask;
+}
+
+
+//Все задачи
+async function getTasks()
+{
+    let allTasks = await dbGetAll("tasks");
+    let tasks = allTasks.filter(function (task)
+    {
+        return !task.is_deleted;
+    });
+    return tasks;
+}
+
+
+//Закрытие и открытие задачи вместе с подзадачами
+async function setTaskDone(id, isDone)
+{
+    await updateTask(id, { is_done: isDone, closed_by: null });
+    await setSubtasksDone(id, id, isDone);
+
+    if (!isDone)
+    {
+        let task = await dbGet("tasks", id);
+        while (task !== undefined && task.parent_id !== null)
+        {
+            task = await dbGet("tasks", task.parent_id);
+            if (task !== undefined && task.is_done)
+            {
+                await updateTask(task.id, { is_done: false, closed_by: null });
+            }
+        }
+    }
+}
+
+
+//Подзадачи вслед за задачей
+async function setSubtasksDone(parentId, rootId, isDone)
+{
+    for (let i of await getSubtasks(parentId))
+    {
+        if (isDone && !i.is_done)
+        {
+            await updateTask(i.id, { is_done: true, closed_by: rootId });
+        }
+        else if (!isDone && i.is_done && i.closed_by === rootId)
+        {
+            await updateTask(i.id, { is_done: false, closed_by: null });
+        }
+
+        await setSubtasksDone(i.id, rootId, isDone);
+    }
+}
+
+
+//Подзадачи
+async function getSubtasks(parentId)
+{
+    let allSubtasks = await dbGetByIndex("tasks", "parent_id", parentId);
+    let subtasks = allSubtasks.filter(function (task)
+    {
+        return !task.is_deleted;
+    });
+    subtasks.sort(function (a, b)
+    {
+        return a.created_at - b.created_at;
+    });
+    return subtasks;
+}
+
+
+//Удаление задачи вместе с подзадачами
+async function deleteTask(id)
+{
+    let subtasks = await getSubtasks(id);
+    for (let i of subtasks)
+    {
+        await deleteTask(i.id);
+    }
+
+    await saveChanges("tasks", id, { is_deleted: true });
+}
+
+
+
+//============================================================================
+//Папки
+
+//Новая папка
+async function createFolder(name, color)
+{
+    let folder = { name: name, color: color, is_deleted: false, created_at: Date.now() };
+    let savedFolder = await saveChanges("folders", newId(), folder);
+    return savedFolder;
+}
+
+
+//Все папки
+async function getFolders()
+{
+    let allFolders = await dbGetAll("folders");
+    let folders = allFolders.filter(function (folder)
+    {
+        return !folder.is_deleted;
+    });
+    folders.sort(function (a, b)
+    {
+        return a.created_at - b.created_at;
+    });
+    return folders;
+}
+
+
+//Изменение папки
+async function updateFolder(id, changes)
+{
+    let savedFolder = await saveChanges("folders", id, changes);
+    return savedFolder;
+}
+
+
+//Удаление папки
+async function deleteFolder(id)
+{
+    let tasks = await getTasks();
+    for (let i of tasks)
+    {
+        if (i.folder_id === id)
+        {
+            await saveChanges("tasks", i.id, { folder_id: null });
+        }
+    }
+
+    await saveChanges("folders", id, { is_deleted: true });
+}

@@ -16,6 +16,12 @@ let menuItems = [{ page: "today", file: "/today.html", title: "Сегодня", 
 //Нижнее меню
 function drawMenu()
 {
+    let menu = document.getElementById("bottom_menu");
+    if (menu === null)
+    {
+        return;
+    }
+
     let currentPage = document.body.dataset.page;
     let menuHtml = "";
 
@@ -30,7 +36,7 @@ function drawMenu()
         menuHtml += "<a href='" + i.file + "'" + currentMark + "><svg width='22' height='22' viewBox='0 0 22 22' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>" + i.icon + "</svg><span>" + i.title + "</span></a>";
     }
 
-    document.getElementById("bottom_menu").innerHTML = "<div class='bottom-nav-inner'>" + menuHtml + "</div>";
+    menu.innerHTML = "<div class='bottom-nav-inner'>" + menuHtml + "</div>";
 }
 
 
@@ -53,11 +59,52 @@ function showTodayDate()
 }
 
 
+//Показать или скрыть пароль в своём поле
+function togglePassword(button)
+{
+    let field = document.getElementById(button.dataset.field);
+    let show = field.type === "password";
+    let type = "password";
+    let label = "Показать пароль";
+    if (show)
+    {
+        type = "text";
+        label = "Скрыть пароль";
+    }
+
+    field.type = type;
+    button.classList.toggle("eye-open", show);
+    button.setAttribute("aria-label", label);
+}
+
+
+//Глазки у полей пароля
+function startEyeButtons()
+{
+    for (let i of document.querySelectorAll(".eye-button"))
+    {
+        i.addEventListener("click", function ()
+        {
+            togglePassword(i);
+        });
+    }
+}
+
+
 //Регистрация service worker
 function registerServiceWorker()
 {
     if ("serviceWorker" in navigator)
     {
+        let hadOldVersion = navigator.serviceWorker.controller !== null;
+        navigator.serviceWorker.addEventListener("controllerchange", function ()
+        {
+            if (hadOldVersion)
+            {
+                location.reload();
+            }
+        });
+
         navigator.serviceWorker.register("/sw.js").then(function (registration)
         {
             console.log("Service worker зарегистрирован:", registration.scope);
@@ -70,10 +117,134 @@ function registerServiceWorker()
 
 
 //Запуск страницы
-function startPage()
+async function startPage()
 {
+    let userLogin = await dbGet("meta", "user_login");
+    if (userLogin === undefined)
+    {
+        location.replace("/login.html");
+        return;
+    }
+
     drawMenu();
     showTodayDate();
     registerServiceWorker();
     startSync();
+}
+
+
+
+//============================================================================
+//Подтверждение
+
+//Окно подтверждения, по умолчанию «Отмена»
+function askConfirm(question, actionText)
+{
+    return new Promise(function (resolve)
+    {
+        let lastFocus = document.activeElement;
+        let pageParts = [...document.body.children];
+
+        let backdrop = document.createElement("div");
+        backdrop.className = "sheet-backdrop confirm-backdrop";
+
+        let sheet = document.createElement("div");
+        sheet.className = "confirm-sheet";
+        sheet.setAttribute("role", "alertdialog");
+        sheet.setAttribute("aria-modal", "true");
+        sheet.setAttribute("aria-describedby", "confirm_text");
+
+        let box = document.createElement("div");
+        box.className = "confirm-box";
+
+        let text = document.createElement("div");
+        text.className = "confirm-text";
+        text.id = "confirm_text";
+        text.textContent = question;
+
+        let action = document.createElement("button");
+        action.type = "button";
+        action.className = "confirm-button confirm-action";
+        action.textContent = actionText;
+
+        let cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "confirm-button confirm-cancel";
+        cancel.textContent = "Отмена";
+
+        box.append(text, action);
+        sheet.append(box, cancel);
+        backdrop.append(sheet);
+
+        function close(answer)
+        {
+            window.removeEventListener("keydown", onKey, true);
+            backdrop.remove();
+            for (let i of pageParts)
+            {
+                i.inert = false;
+            }
+            if (lastFocus !== null)
+            {
+                lastFocus.focus();
+            }
+            resolve(answer);
+        }
+
+        function onKey(event)
+        {
+            if (event.key === "Escape")
+            {
+                event.preventDefault();
+                event.stopPropagation();
+                close(false);
+            }
+            else if (event.key === "Tab")
+            {
+                event.preventDefault();
+                if (document.activeElement === cancel)
+                {
+                    action.focus();
+                }
+                else
+                {
+                    cancel.focus();
+                }
+            }
+        }
+
+        action.addEventListener("click", function ()
+        {
+            close(true);
+        });
+        cancel.addEventListener("click", function ()
+        {
+            close(false);
+        });
+        backdrop.addEventListener("click", function (event)
+        {
+            if (event.target === backdrop)
+            {
+                close(false);
+            }
+        });
+        window.addEventListener("keydown", onKey, true);
+
+        for (let i of pageParts)
+        {
+            i.inert = true;
+        }
+        document.body.append(backdrop);
+        cancel.focus();
+    });
+}
+
+
+
+//============================================================================
+//Запуск
+
+if (document.body.dataset.page !== "login")
+{
+    startPage();
 }

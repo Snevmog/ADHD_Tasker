@@ -18,12 +18,31 @@
     <header class="page-header">
         <div>
             <h1>Ещё</h1>
-            <div class="subtitle">настройки</div>
+            <div class="subtitle" id="user_login"></div>
         </div>
         <div class="network" id="network_status"><span class="network-dot"></span><span class="network-text">…</span></div>
     </header>
 
     <main class="page-content">
+        <div class="section-title">Входы</div>
+        <div class="list" id="sessions_list">
+            <div class="row"><span class="row-value">…</span></div>
+        </div>
+
+        <div class="section-title">Пароль</div>
+        <div class="list">
+            <button type="button" class="row row-button" id="password_button"><span>Сменить пароль</span><span class="row-value">›</span></button>
+        </div>
+        <div class="form-message" id="password_done" hidden>Пароль изменён. На других устройствах нужно войти заново.</div>
+
+        <div class="section-title">Данные</div>
+        <div class="list">
+            <div class="row"><span>Связь с сервером</span><span class="row-value" id="info_network">…</span></div>
+            <div class="row"><span>Последняя синхронизация</span><span class="row-value" id="info_last_sync">–</span></div>
+            <div class="row"><span>Не синхронизировано</span><span class="row-value" id="info_queue">0</span></div>
+            <div class="row"><span>Версия</span><span class="row-value" id="info_version"></span></div>
+        </div>
+
         <div class="section-title">Тема</div>
         <div class="segmented" id="theme_switch">
             <button type="button" data-theme-value="light">Светлая</button>
@@ -31,15 +50,29 @@
             <button type="button" data-theme-value="system">Как в системе</button>
         </div>
 
-        <div class="section-title">Данные</div>
-        <div class="list">
-            <div class="row"><span>Связь с сервером</span><span class="row-value" id="info_network">…</span></div>
-            <div class="row"><span>Последний ответ сервера</span><span class="row-value" id="info_last_contact">—</span></div>
-            <div class="row"><span>Не синхронизировано</span><span class="row-value" id="info_queue">0</span></div>
-            <div class="row"><span>Версия</span><span class="row-value" id="info_version"></span></div>
-        </div>
+        <button type="button" class="logout-button" id="logout_button">Выйти</button>
     </main>
 
+</div>
+
+<div class="sheet-backdrop" id="password_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="password_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="password_cancel">Отмена</button>
+            <div class="card-title" id="password_title">Смена пароля</div>
+            <button type="submit" class="header-link header-link-main" id="password_save" form="password_form">Сохранить</button>
+        </div>
+
+        <form id="password_form" novalidate>
+            <input type="text" id="password_login" autocomplete="username" hidden>
+            <div class="list">
+                <div class="field-row"><input id="field_current" type="password" placeholder="Текущий пароль" autocomplete="current-password" maxlength="128"><button type="button" class="eye-button" data-field="field_current" aria-label="Показать пароль"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"></path><circle cx="10" cy="10" r="2.5"></circle></svg></button></div>
+                <div class="field-row"><input id="field_new" type="password" placeholder="Новый пароль" autocomplete="new-password" maxlength="128"><button type="button" class="eye-button" data-field="field_new" aria-label="Показать пароль"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"></path><circle cx="10" cy="10" r="2.5"></circle></svg></button></div>
+                <div class="field-row"><input id="field_new_repeat" type="password" placeholder="Новый пароль ещё раз" autocomplete="new-password" maxlength="128"><button type="button" class="eye-button" data-field="field_new_repeat" aria-label="Показать пароль"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"></path><circle cx="10" cy="10" r="2.5"></circle></svg></button></div>
+            </div>
+            <div class="form-message" id="password_message"></div>
+        </form>
+    </div>
 </div>
 
 <nav class="bottom-nav" id="bottom_menu"></nav>
@@ -48,6 +81,5 @@
 <script src="/js/sync.js"></script>
 <script src="/js/common.js"></script>
 <script src="/js/more.js"></script>
-<script>startPage();</script>
 </body>
 </html>
