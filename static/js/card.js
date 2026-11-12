@@ -3,6 +3,7 @@
 
 let backPages = { all: "/all.html", today: "/today.html" };
 let backPage = "/all.html";
+let backName = "all";
 let taskId = null;
 let originalTask = null;
 let deadlineTime = null;
@@ -18,10 +19,11 @@ let startFolder = null;
 function readBackPage()
 {
     let params = new URLSearchParams(location.search);
-    let backName = params.get("back");
-    if (backName !== null && backPages[backName] !== undefined)
+    let name = params.get("back");
+    if (name !== null && backPages[name] !== undefined)
     {
-        backPage = backPages[backName];
+        backName = name;
+        backPage = backPages[name];
     }
 
     document.getElementById("cancel_link").href = backPage;
@@ -264,7 +266,7 @@ function fieldsState()
 {
     let fields = readFields();
     delete fields.folder_id;
-    let state = JSON.stringify(fields) + document.getElementById("field_deadline_time").value + document.getElementById("field_estimate").value;
+    let state = JSON.stringify(fields) + newSubtaskTitles().join("\n") + document.getElementById("field_deadline_time").value + document.getElementById("field_estimate").value;
     return state;
 }
 
@@ -287,7 +289,7 @@ function cancelCard(event)
 
 
 //Сохранение
-async function saveTask()
+async function saveTask(nextPage)
 {
     let fields = readFields();
     if (fields.title === "")
@@ -313,9 +315,11 @@ async function saveTask()
 
     try
     {
+        let parentId = taskId;
         if (originalTask === null)
         {
-            await createTask(fields);
+            let task = await createTask(fields);
+            parentId = task.id;
         }
         else
         {
@@ -333,6 +337,8 @@ async function saveTask()
                 await updateTask(taskId, changes);
             }
         }
+
+        await saveNewSubtasks(parentId);
     }
     catch (error)
     {
@@ -340,14 +346,25 @@ async function saveTask()
         return;
     }
 
-    location.replace(backPage);
+    location.replace(nextPage);
 }
 
 
 //Удаление
 async function removeTask()
 {
-    if (!confirm("Удалить задачу?"))
+    let subtasks = await getSubtasks(taskId);
+    let question = "Удалить задачу?";
+    if (taskLevel > 0)
+    {
+        question = "Удалить подзадачу?";
+    }
+    if (subtasks.length > 0)
+    {
+        question = question.slice(0, -1) + " вместе с подзадачами?";
+    }
+
+    if (!confirm(question))
     {
         return;
     }
@@ -374,6 +391,12 @@ async function startCard()
             return;
         }
 
+        if (originalTask.parent_id !== null)
+        {
+            backPage = "/task.html?back=" + backName + "&id=" + encodeURIComponent(originalTask.parent_id);
+            document.getElementById("cancel_link").href = backPage;
+        }
+
         fillFields(originalTask);
         document.getElementById("delete_button").hidden = false;
     }
@@ -390,6 +413,7 @@ async function startCard()
     }
 
     await startFolders();
+    await startSubtasks();
     startFolder = selectedFolder;
     startState = fieldsState();
 
@@ -429,14 +453,17 @@ async function startCard()
     });
 
     document.getElementById("field_description").addEventListener("input", fitDescription);
-    document.getElementById("done_button").addEventListener("click", saveTask);
+    document.getElementById("done_button").addEventListener("click", function ()
+    {
+        saveTask(backPage);
+    });
     document.getElementById("cancel_link").addEventListener("click", cancelCard);
     document.getElementById("field_title").addEventListener("keydown", function (event)
     {
         if (event.key === "Enter")
         {
             event.preventDefault();
-            saveTask();
+            saveTask(backPage);
         }
     });
     document.addEventListener("keydown", function (event)

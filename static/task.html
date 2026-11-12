@@ -17,7 +17,7 @@
 
     <header class="card-header">
         <a href="/all.html" class="header-link" id="cancel_link">Отмена</a>
-        <div class="card-title">Задача</div>
+        <div class="card-title" id="card_title">Задача</div>
         <button type="button" class="header-link header-link-main" id="done_button">Готово</button>
     </header>
 
@@ -28,8 +28,10 @@
         </div>
         <div class="form-message" data-type="error" id="card_message" hidden></div>
 
-        <div class="folder-head"><span class="folder-title">Папка</span><button type="button" class="header-link" id="folder_edit_link" hidden>Изменить</button></div>
-        <div class="folder-chips" id="folder_chips"></div>
+        <div id="folder_section">
+            <div class="folder-head"><span class="folder-title">Папка</span><button type="button" class="header-link" id="folder_edit_link" hidden>Изменить</button></div>
+            <div class="folder-chips" id="folder_chips"></div>
+        </div>
 
         <div class="list task-group">
             <div class="row picker-row"><span>Дедлайн</span><span class="row-value" id="deadline_text">–</span><input type="date" class="hidden-picker" id="field_deadline_date"></div>
@@ -43,6 +45,11 @@
         <div class="list task-group">
             <label class="row"><span>Важная</span><span class="switch"><input type="checkbox" id="field_important"><span class="switch-track"></span></span></label>
             <label class="row"><span>Быстрая <span class="row-note">– до 15 минут</span></span><span class="switch"><input type="checkbox" id="field_quick"><span class="switch-track"></span></span></label>
+        </div>
+
+        <div id="subtask_section">
+            <div class="folder-head"><span class="folder-title">Подзадачи</span></div>
+            <div class="list" id="subtask_list"><button type="button" class="list-button add-subtask" id="subtask_add">+ Подзадача</button></div>
         </div>
 
         <button type="button" class="delete-button" id="delete_button" hidden>Удалить задачу</button>
@@ -83,6 +90,7 @@
 <script src="/js/common.js"></script>
 <script src="/js/tasks.js"></script>
 <script src="/js/folders.js"></script>
+<script src="/js/subtasks.js"></script>
 <script src="/js/card.js"></script>
 </body>
 </html>

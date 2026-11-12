@@ -453,6 +453,7 @@ body
 
 .task-title
 {
+    position: relative;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -461,7 +462,17 @@ body
 .task-done .task-title
 {
     color: var(--faint);
-    text-decoration: line-through;
+}
+
+.task-done .task-title::after
+{
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 58%;
+    height: 1px;
+    background: currentColor;
 }
 
 .add-button
@@ -899,6 +910,55 @@ body
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+.subtask-open
+{
+    border: none;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.subtask-new .subtask-open
+{
+    padding: 10px 0 10px 12px;
+}
+
+.subtask-child
+{
+    padding-left: 44px;
+}
+
+.subtask-new .task-check
+{
+    border-style: dashed;
+    cursor: default;
+}
+
+.subtask-field
+{
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    padding: 10px 0;
+}
+
+.subtask-field::placeholder
+{
+    color: var(--faint);
+}
+
+.add-subtask
+{
+    color: var(--accent);
 }
 
 .switch

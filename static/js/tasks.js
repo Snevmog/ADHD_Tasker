@@ -42,12 +42,17 @@ async function saveChanges(storeName, id, changes)
 //Задачи
 
 //Новая задача
-async function createTask(fields)
+async function createTask(fields, id)
 {
+    if (id === undefined)
+    {
+        id = newId();
+    }
+
     let task = { title: "", description: "", folder_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, is_important: false, is_quick: false, estimate: null, is_done: false, is_deleted: false, created_at: Date.now() };
     Object.assign(task, fields);
 
-    let savedTask = await saveChanges("tasks", newId(), task);
+    let savedTask = await saveChanges("tasks", id, task);
     return savedTask;
 }
 
