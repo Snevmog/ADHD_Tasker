@@ -46,7 +46,7 @@ function subtaskRow(task, isChild)
     open.className = "task-link subtask-open";
     open.addEventListener("click", function ()
     {
-        saveTask("/task.html?back=" + backName + "&id=" + encodeURIComponent(task.id));
+        saveTask("/task.html?back=" + backName + "&id=" + encodeURIComponent(task.id) + "&trail=" + (trail + 1));
     });
 
     let title = document.createElement("span");
@@ -149,7 +149,7 @@ function addSubtaskField()
     open.setAttribute("aria-label", "Открыть подзадачу");
     open.addEventListener("click", function ()
     {
-        saveTask("/task.html?back=" + backName + "&id=" + encodeURIComponent(row.dataset.id));
+        saveTask("/task.html?back=" + backName + "&id=" + encodeURIComponent(row.dataset.id) + "&trail=" + (trail + 1));
     });
 
     row.append(check, field, open);

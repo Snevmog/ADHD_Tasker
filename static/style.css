@@ -475,6 +475,109 @@ body
     background: currentColor;
 }
 
+.list-link
+{
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 10px 0;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.list-link .task-title, .task-meta
+{
+    max-width: 100%;
+}
+
+.task-sections
+{
+    padding-bottom: 72px;
+}
+
+.task-meta
+{
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.task-meta .folder-name
+{
+    gap: 4px;
+}
+
+.task-level-1
+{
+    padding-left: 44px;
+}
+
+.task-level-2
+{
+    padding-left: 76px;
+}
+
+.expand-button
+{
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-right: -8px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.expand-button svg, .section-toggle svg
+{
+    transition: transform 0.15s;
+}
+
+.expand-open svg
+{
+    transform: rotate(180deg);
+}
+
+.section-toggle
+{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 22px 0 8px 0;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    padding: 4px;
+    cursor: pointer;
+}
+
+.section-name
+{
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.section-count
+{
+    flex: 1;
+    text-align: left;
+    font-size: 15px;
+    color: var(--muted);
+}
+
 .add-button
 {
     position: fixed;

@@ -12,6 +12,9 @@ let estimate = null;
 let estimateValid = true;
 let startState = "";
 let startFolder = null;
+let trail = 0;
+let parentLimits = [];
+let childLimits = [];
 
 
 
@@ -71,6 +74,104 @@ function showPickerTexts()
     for (let i of document.querySelectorAll("#time_chips [data-time]"))
     {
         i.classList.toggle("chip-selected", i.dataset.time === deadlineTime);
+    }
+
+    let error = deadlineError();
+    document.getElementById("deadline_error").textContent = error;
+    document.getElementById("deadline_error").hidden = error === "";
+}
+
+
+//Дедлайн текстом
+function limitText(task)
+{
+    let text = dateText(dateFromString(task.deadline_date));
+    if (task.deadline_time !== null)
+    {
+        text = text + ", " + task.deadline_time;
+    }
+    return text;
+}
+
+
+//Позже ли первый дедлайн второго
+function isLater(first, second)
+{
+    if (first.deadline_date !== second.deadline_date)
+    {
+        return first.deadline_date > second.deadline_date;
+    }
+    if (first.deadline_time === null || second.deadline_time === null)
+    {
+        return false;
+    }
+    return first.deadline_time > second.deadline_time;
+}
+
+
+//Проверка дедлайна по задаче и подзадачам
+function deadlineError()
+{
+    let own = { deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: deadlineTime };
+    if (own.deadline_date === null)
+    {
+        return "";
+    }
+
+    for (let i of parentLimits)
+    {
+        if (isLater(own, i))
+        {
+            return "Дедлайн не может быть позже, чем у задачи «" + i.title + "» – " + limitText(i);
+        }
+    }
+
+    for (let i of childLimits)
+    {
+        if (isLater(i, own))
+        {
+            return "Дедлайн не может быть раньше, чем у подзадачи «" + i.title + "» – " + limitText(i);
+        }
+    }
+
+    return "";
+}
+
+
+//Дедлайны задач выше и подзадач ниже
+async function loadDeadlineLimits()
+{
+    parentLimits = [];
+    childLimits = [];
+    if (originalTask === null)
+    {
+        return;
+    }
+
+    let parentId = originalTask.parent_id;
+    while (parentId !== null)
+    {
+        let parent = await dbGet("tasks", parentId);
+        if (parent === undefined)
+        {
+            break;
+        }
+        if (parent.deadline_date !== null)
+        {
+            parentLimits.push(parent);
+        }
+        parentId = parent.parent_id;
+    }
+
+    let queue = await getSubtasks(taskId);
+    while (queue.length > 0)
+    {
+        let task = queue.shift();
+        if (task.deadline_date !== null && !task.is_done)
+        {
+            childLimits.push(task);
+        }
+        queue.push(...await getSubtasks(task.id));
     }
 }
 
@@ -313,6 +414,13 @@ async function saveTask(nextPage)
         return;
     }
 
+    if (deadlineError() !== "")
+    {
+        showPickerTexts();
+        document.getElementById("deadline_error").scrollIntoView({ block: "center" });
+        return;
+    }
+
     try
     {
         let parentId = taskId;
@@ -381,6 +489,7 @@ async function startCard()
 
     let params = new URLSearchParams(location.search);
     taskId = params.get("id");
+    trail = Number(params.get("trail")) || 0;
 
     if (taskId !== null)
     {
@@ -391,12 +500,17 @@ async function startCard()
             return;
         }
 
-        if (originalTask.parent_id !== null)
+        if (originalTask.parent_id !== null && trail > 0)
         {
             backPage = "/task.html?back=" + backName + "&id=" + encodeURIComponent(originalTask.parent_id);
+            if (trail > 1)
+            {
+                backPage = backPage + "&trail=" + (trail - 1);
+            }
             document.getElementById("cancel_link").href = backPage;
         }
 
+        await loadDeadlineLimits();
         fillFields(originalTask);
         document.getElementById("delete_button").hidden = false;
     }
