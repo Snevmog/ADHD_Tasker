@@ -56,20 +56,7 @@ function showMessage(text, type)
 //Показать или скрыть пароль
 function togglePassword()
 {
-    let button = document.getElementById("eye_button");
-    let show = document.getElementById("field_password").type === "password";
-    let type = "password";
-    let label = "Показать пароль";
-    if (show)
-    {
-        type = "text";
-        label = "Скрыть пароль";
-    }
-
-    document.getElementById("field_password").type = type;
-    document.getElementById("field_repeat").type = type;
-    button.classList.toggle("eye-open", show);
-    button.setAttribute("aria-label", label);
+    togglePasswords(document.getElementById("eye_button"), ["field_password", "field_repeat"]);
 }
 
 

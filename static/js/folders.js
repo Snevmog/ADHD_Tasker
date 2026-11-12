@@ -294,7 +294,7 @@ function openFolderList()
     {
         let row = document.createElement("button");
         row.type = "button";
-        row.className = "row folder-row";
+        row.className = "row row-button";
 
         let name = document.createElement("span");
         name.className = "folder-name";

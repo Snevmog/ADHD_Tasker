@@ -285,6 +285,153 @@ async function showUserLogin()
 }
 
 
+//============================================================================
+//Смена пароля
+
+let passwordFields = ["field_current", "field_new", "field_new_repeat"];
+let passwordNote = "Не меньше 8 символов. На других устройствах после смены нужно будет войти заново.";
+
+
+
+//Сообщение в окне смены пароля
+function showPasswordMessage(text, type)
+{
+    let element = document.getElementById("password_message");
+    element.textContent = text;
+    element.dataset.type = type;
+}
+
+
+//Очистка окна смены пароля
+function clearPasswordSheet()
+{
+    document.getElementById("password_form").reset();
+    if (document.getElementById("field_current").type === "text")
+    {
+        togglePasswords(document.getElementById("password_eye"), passwordFields);
+    }
+    showPasswordMessage(passwordNote, "note");
+}
+
+
+//Открытие окна смены пароля
+async function openPasswordSheet()
+{
+    clearPasswordSheet();
+    document.getElementById("password_login").value = await dbGet("meta", "user_login") || "";
+    document.getElementById("password_done").hidden = true;
+    document.getElementById("password_sheet").hidden = false;
+    document.getElementById("field_current").focus();
+}
+
+
+//Закрытие окна смены пароля
+async function closePasswordSheet()
+{
+    let typed = passwordFields.some(function (id)
+    {
+        return document.getElementById(id).value !== "";
+    });
+    if (typed && !await askConfirm("Выйти без сохранения?", "Выйти"))
+    {
+        return;
+    }
+
+    document.getElementById("password_sheet").hidden = true;
+    clearPasswordSheet();
+    document.getElementById("password_button").focus();
+}
+
+
+//Сохранение нового пароля
+async function savePassword(event)
+{
+    event.preventDefault();
+
+    let currentPassword = document.getElementById("field_current").value;
+    let newPassword = document.getElementById("field_new").value;
+    let repeat = document.getElementById("field_new_repeat").value;
+
+    if (currentPassword === "")
+    {
+        showPasswordMessage("Введите текущий пароль", "error");
+        document.getElementById("field_current").focus();
+        return;
+    }
+    if (newPassword.length < 8)
+    {
+        showPasswordMessage("Новый пароль – не меньше 8 символов", "error");
+        document.getElementById("field_new").focus();
+        return;
+    }
+    if (newPassword !== repeat)
+    {
+        showPasswordMessage("Пароли не совпадают", "error");
+        document.getElementById("field_new_repeat").focus();
+        return;
+    }
+
+    let button = document.getElementById("password_save");
+    button.disabled = true;
+    let answer = null;
+
+    try
+    {
+        answer = await sendToServer("/api/password", { current_password: currentPassword, new_password: newPassword });
+    }
+    catch (error)
+    {
+        showPasswordMessage("Нет связи с сервером – сменить пароль можно только с интернетом", "error");
+    }
+
+    button.disabled = false;
+    if (answer === null)
+    {
+        return;
+    }
+
+    if (answer.status !== "ok")
+    {
+        showPasswordMessage(answer.message, "error");
+        document.getElementById("field_current").focus();
+        await checkServer();
+        return;
+    }
+
+    document.getElementById("password_sheet").hidden = true;
+    clearPasswordSheet();
+    document.getElementById("password_done").hidden = false;
+    await showSessions();
+}
+
+
+document.getElementById("password_button").addEventListener("click", openPasswordSheet);
+document.getElementById("password_cancel").addEventListener("click", closePasswordSheet);
+document.getElementById("password_form").addEventListener("submit", savePassword);
+document.getElementById("password_eye").addEventListener("click", function ()
+{
+    togglePasswords(document.getElementById("password_eye"), passwordFields);
+});
+document.getElementById("password_sheet").addEventListener("click", function (event)
+{
+    if (event.target.id === "password_sheet")
+    {
+        closePasswordSheet();
+    }
+});
+document.addEventListener("keydown", function (event)
+{
+    if (event.key === "Escape" && !document.getElementById("password_sheet").hidden)
+    {
+        closePasswordSheet();
+    }
+});
+
+
+
+//============================================================================
+//Запуск
+
 document.getElementById("logout_button").addEventListener("click", function ()
 {
     logout(false);

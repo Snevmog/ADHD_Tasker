@@ -400,6 +400,38 @@ def api_logout():
     return response
 
 
+@app.route("/api/password", methods=["POST"])
+def api_password():
+    data = request.get_json(silent=True) or {}
+    current_password = str(data.get("current_password", ""))
+    new_password = str(data.get("new_password", ""))
+    if len(new_password) < 8 or len(new_password) > 128:
+        return answer_error("Пароль – от 8 до 128 символов", 400)
+
+    connection = open_database()
+    user = current_user(connection)
+    if user is None:
+        connection.close()
+        return answer_error("Нужно войти", 401)
+
+    if count_failed_logins(connection, user["login"]) >= login_attempts:
+        connection.close()
+        return answer_error("Слишком много попыток – попробуйте через 15 минут", 429)
+
+    password_hash = connection.execute("SELECT password_hash FROM users WHERE id = ?", (user["id"],)).fetchone()[0]
+    if not check_password_hash(password_hash, current_password[:128]):
+        write_login_log(connection, user["login"], user["id"], 0)
+        connection.close()
+        return answer_error("Неверный текущий пароль", 400)
+
+    connection.execute("UPDATE users SET password_hash = ? WHERE id = ?", (generate_password_hash(new_password), user["id"]))
+    connection.execute("DELETE FROM sessions WHERE user_id = ? AND id != ?", (user["id"], user["session_id"]))
+    connection.commit()
+    connection.close()
+
+    return jsonify({"status": "ok"})
+
+
 @app.route("/api/sync", methods=["POST"])
 def api_sync():
     data = request.get_json(silent=True) or {}

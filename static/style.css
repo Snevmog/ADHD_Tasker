@@ -1057,7 +1057,7 @@ body
     box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink);
 }
 
-.folder-row
+.row-button
 {
     width: 100%;
     border: none;

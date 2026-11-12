@@ -59,6 +59,27 @@ function showTodayDate()
 }
 
 
+//Показать или скрыть пароли
+function togglePasswords(button, fieldIds)
+{
+    let show = document.getElementById(fieldIds[0]).type === "password";
+    let type = "password";
+    let label = "Показать пароль";
+    if (show)
+    {
+        type = "text";
+        label = "Скрыть пароль";
+    }
+
+    for (let i of fieldIds)
+    {
+        document.getElementById(i).type = type;
+    }
+    button.classList.toggle("eye-open", show);
+    button.setAttribute("aria-label", label);
+}
+
+
 //Регистрация service worker
 function registerServiceWorker()
 {
