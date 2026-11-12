@@ -505,20 +505,62 @@ body
     padding-bottom: 72px;
 }
 
+.list-row
+{
+    align-items: flex-start;
+}
+
+.list-row .task-check
+{
+    margin-top: 10px;
+}
+
+.list-row .expand-button
+{
+    margin-top: 3px;
+}
+
 .task-meta
 {
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    overflow: hidden;
     font-size: 13px;
     color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
+}
+
+.meta-line
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-left: -10px;
+}
+
+.meta-line > *
+{
+    position: relative;
+    min-width: 0;
+    max-width: 100%;
+    padding-left: 10px;
+}
+
+.meta-line > *::before
+{
+    content: "·";
+    position: absolute;
+    left: 0;
+    width: 10px;
+    text-align: center;
 }
 
 .task-meta .folder-name
 {
-    gap: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.task-meta .folder-dot
+{
+    margin-right: 4px;
 }
 
 .task-level-1
@@ -893,19 +935,19 @@ body
     gap: 8px;
 }
 
-.folder-chip
-{
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
 .folder-dot
 {
-    flex-shrink: 0;
+    display: inline-block;
     width: 8px;
     height: 8px;
+    margin-right: 8px;
     border-radius: 50%;
+    vertical-align: calc(0.35em - 4px);
+}
+
+.folder-chip .folder-dot
+{
+    margin-right: 6px;
 }
 
 .chip-new
@@ -1072,9 +1114,7 @@ body
 
 .folder-name
 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    white-space: nowrap;
 }
 
 .subtask-open

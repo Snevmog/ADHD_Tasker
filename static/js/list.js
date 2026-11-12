@@ -231,18 +231,6 @@ function taskMeta(task, level)
 {
     let parts = [];
 
-    if (level === 0 && task.folder_id !== null)
-    {
-        let folder = listFolders.find(function (item)
-        {
-            return item.id === task.folder_id;
-        });
-        if (folder !== undefined)
-        {
-            parts.push(folderLabel(folder));
-        }
-    }
-
     let children = childrenOf(task.id);
     if (children.length > 0)
     {
@@ -273,15 +261,34 @@ function taskMeta(task, level)
         parts.push("закрыта " + shortDate(dayString(doneTime(task))));
     }
 
+    let line = document.createElement("span");
+    line.className = "meta-line";
+
+    if (level === 0 && task.folder_id !== null)
+    {
+        let folder = listFolders.find(function (item)
+        {
+            return item.id === task.folder_id;
+        });
+        if (folder !== undefined)
+        {
+            line.append(folderLabel(folder));
+        }
+    }
+
+    if (parts.length > 0)
+    {
+        let status = document.createElement("span");
+        status.className = "meta-status";
+        status.textContent = parts.join(" · ");
+        line.append(status);
+    }
+
     let meta = document.createElement("span");
     meta.className = "task-meta";
-    for (let i = 0; i < parts.length; i++)
+    if (line.childNodes.length > 0)
     {
-        if (i > 0)
-        {
-            meta.append(" · ");
-        }
-        meta.append(parts[i]);
+        meta.append(line);
     }
     return meta;
 }
@@ -299,7 +306,7 @@ function expandArrow()
 function taskRows(task, level)
 {
     let row = document.createElement("div");
-    row.className = "row task-row task-level-" + level;
+    row.className = "row task-row list-row task-level-" + level;
     row.classList.toggle("task-done", task.is_done);
 
     let check = document.createElement("button");
