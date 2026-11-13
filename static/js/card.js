@@ -14,6 +14,7 @@ let estimate = null;
 let estimateValid = true;
 let startState = "";
 let startFolder = null;
+let startCategory = null;
 let path = [];
 let cardId = null;
 let parentLimits = [];
@@ -344,7 +345,7 @@ function openPicker(input)
 //Значения полей
 function readFields()
 {
-    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), folder_id: selectedFolder, date: document.getElementById("field_date").value || null, time_start: times.start, time_end: times.end, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline, estimate: estimate };
+    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), folder_id: selectedFolder, category_id: selectedCategory, date: document.getElementById("field_date").value || null, time_start: times.start, time_end: times.end, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline, estimate: estimate };
 
     if (fields.date === null)
     {
@@ -376,6 +377,7 @@ function fillFields(task)
         document.getElementById(timeFields[i]).value = times[i] || "";
     }
     selectedFolder = task.folder_id;
+    selectedCategory = task.category_id || null;
     estimate = task.estimate;
 
     showPickerTexts();
@@ -389,6 +391,7 @@ function fieldsState()
 {
     let fields = readFields();
     delete fields.folder_id;
+    delete fields.category_id;
     let state = JSON.stringify(fields) + newSubtaskTitles().join("\n") + document.getElementById("field_start").value + document.getElementById("field_end").value + document.getElementById("field_deadline_time").value + document.getElementById("field_estimate").value;
     return state;
 }
@@ -397,7 +400,7 @@ function fieldsState()
 //Есть ли несохранённые правки
 function cardChanged()
 {
-    let changed = fieldsState() !== startState || selectedFolder !== startFolder;
+    let changed = fieldsState() !== startState || selectedFolder !== startFolder || selectedCategory !== startCategory;
     return changed;
 }
 
@@ -587,6 +590,7 @@ async function startCard()
     }
 
     await startFolders();
+    await startCategories();
     await startSubtasks();
     if (originalTask !== null && originalTask.parent_id !== null)
     {
@@ -599,6 +603,7 @@ async function startCard()
         parentLink.addEventListener("click", openParent);
     }
     startFolder = selectedFolder;
+    startCategory = selectedCategory;
     startState = fieldsState();
 
     for (let i of document.querySelectorAll(".hidden-picker"))
@@ -666,13 +671,17 @@ async function startCard()
             return;
         }
 
-        if (document.getElementById("folder_sheet").hidden)
+        if (!document.getElementById("category_sheet").hidden)
         {
-            cancelCard(event, backPage);
+            closeCategorySheet();
+        }
+        else if (!document.getElementById("folder_sheet").hidden)
+        {
+            closeFolderSheet();
         }
         else
         {
-            closeFolderSheet();
+            cancelCard(event, backPage);
         }
     });
     document.getElementById("delete_button").addEventListener("click", removeTask);

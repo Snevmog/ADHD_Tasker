@@ -2,7 +2,7 @@
 //База на устройстве
 
 let databaseName = "adhd_tasker";
-let databaseVersion = 2;
+let databaseVersion = 3;
 let database = null;
 
 
@@ -30,6 +30,11 @@ function openDatabase()
                 let tasks = newDatabase.createObjectStore("tasks", { keyPath: "id" });
                 tasks.createIndex("parent_id", "parent_id");
                 newDatabase.createObjectStore("folders", { keyPath: "id" });
+            }
+
+            if (oldVersion < 3)
+            {
+                newDatabase.createObjectStore("categories", { keyPath: "id" });
             }
         };
 

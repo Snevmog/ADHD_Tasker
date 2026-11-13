@@ -204,6 +204,7 @@ async function startSubtasks()
     if (taskLevel > 0)
     {
         document.getElementById("folder_section").hidden = true;
+        document.getElementById("category_section").hidden = true;
         document.getElementById("card_title").textContent = "Подзадача";
         let parentText = document.getElementById("card_parent");
         parentText.textContent = "в задаче «" + parentTitle + "» ›";
