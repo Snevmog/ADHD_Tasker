@@ -22,7 +22,7 @@
     </header>
 
     <main class="page-content">
-        <a href="/all.html" class="parent-link" id="card_parent" hidden></a>
+        <a href="/all.html" class="sub-link" id="card_parent" hidden></a>
         <div class="card task-text">
             <textarea class="task-title-field" id="field_title" placeholder="Название" maxlength="200" rows="1"></textarea>
             <textarea class="task-description-field" id="field_description" placeholder="Описание" rows="1"></textarea>
@@ -49,6 +49,7 @@
         <div class="list task-group">
             <div class="row picker-row"><span>Дедлайн</span><span class="row-value" id="deadline_text">–</span><input type="date" class="hidden-picker" id="field_deadline_date"></div>
             <div class="row value-row" id="deadline_time_row" hidden><span>Время дедлайна</span><input type="text" inputmode="numeric" class="value-field" id="field_deadline_time" placeholder="–" maxlength="5" autocomplete="off"><div class="field-error" id="time_error" hidden>Укажите время, например 14:30</div><div class="field-error" id="deadline_error" hidden></div></div>
+            <div class="row value-row" id="remind_row" hidden><span>Напоминать за</span><input type="text" inputmode="numeric" class="value-field" id="field_remind" placeholder="1 дн." maxlength="7" autocomplete="off"><div class="field-error" id="remind_error" hidden>Укажите число дней, например 3</div></div>
         </div>
 
         <div id="subtask_section">

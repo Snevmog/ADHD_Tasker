@@ -50,11 +50,95 @@ async function createTask(fields, id)
         id = newId();
     }
 
-    let task = { title: "", description: "", folder_id: null, category_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, time_start: null, time_end: null, estimate: null, is_done: false, done_at: null, closed_by: null, is_deleted: false, created_at: Date.now() };
+    let task = { title: "", description: "", folder_id: null, category_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, remind_days: null, time_start: null, time_end: null, estimate: null, is_done: false, done_at: null, closed_by: null, is_deleted: false, created_at: Date.now() };
     Object.assign(task, fields);
 
     let savedTask = await saveChanges("tasks", id, task);
     return savedTask;
+}
+
+
+//За сколько дней напоминать, если не выбрано
+function autoRemindDays(hours)
+{
+    if (hours === null || hours <= 2)
+    {
+        return 1;
+    }
+    if (hours <= 8)
+    {
+        return 3;
+    }
+    return 7;
+}
+
+
+//Когда задача начинает гореть
+function burnStart(task)
+{
+    let day = task.deadline_date.split("-");
+    let days = task.remind_days;
+    if (days === null || days === undefined)
+    {
+        days = autoRemindDays(task.estimate);
+    }
+
+    let start = new Date(Number(day[0]), Number(day[1]) - 1, Number(day[2]) - days).getTime();
+    return start;
+}
+
+
+//Насколько горит задача
+function taskHeat(task, parents)
+{
+    if (task.is_done || task.deadline_date === null)
+    {
+        return null;
+    }
+
+    let day = task.deadline_date.split("-");
+    let time = (task.deadline_time || "23:59").split(":");
+    let deadline = new Date(Number(day[0]), Number(day[1]) - 1, Number(day[2]), Number(time[0]), Number(time[1])).getTime();
+
+    let start = burnStart(task);
+    for (let i of parents)
+    {
+        if (!i.is_done && i.deadline_date !== null && burnStart(i) < start)
+        {
+            start = burnStart(i);
+        }
+    }
+
+    let now = Date.now();
+    if (now >= deadline)
+    {
+        return 100;
+    }
+    if (now < start)
+    {
+        return null;
+    }
+    let daysLeft = (deadline - now) / (24 * 60 * 60 * 1000);
+    return Math.round(90 - 80 * Math.min(daysLeft, 7) / 7);
+}
+
+
+//Задачи выше по цепочке
+async function parentsOf(task)
+{
+    let parents = [];
+    let parentId = task.parent_id;
+    while (parentId !== null)
+    {
+        let parent = await dbGet("tasks", parentId);
+        if (parent === undefined)
+        {
+            break;
+        }
+        parents.push(parent);
+        parentId = parent.parent_id;
+    }
+    return parents;
 }
 
 

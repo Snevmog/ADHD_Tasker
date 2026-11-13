@@ -29,12 +29,19 @@ async function readTaskLevel(task)
 
 
 //Строка подзадачи
-function subtaskRow(task, isChild)
+function subtaskRow(task, isChild, parents)
 {
     let row = document.createElement("div");
     row.className = "row task-row";
     row.classList.toggle("task-done", task.is_done);
     row.classList.toggle("subtask-child", isChild);
+
+    let heat = taskHeat(task, parents);
+    if (heat !== null)
+    {
+        row.classList.add("task-heat");
+        row.style.setProperty("--heat", heat + "%");
+    }
 
     let check = document.createElement("button");
     check.type = "button";
@@ -60,11 +67,29 @@ function subtaskRow(task, isChild)
     mark.className = "strike-mark";
     title.append(mark, task.title);
 
+    let text = document.createElement("span");
+    text.className = "subtask-text";
+    text.append(title);
+    if (task.deadline_date !== null && !task.is_done)
+    {
+        let status = document.createElement("span");
+        status.className = "meta-status";
+        status.textContent = deadlineLabel(task);
+        let line = document.createElement("span");
+        line.className = "meta-line";
+        line.append(status);
+        let meta = document.createElement("span");
+        meta.className = "task-meta";
+        meta.append(line);
+        text.append(meta);
+        row.classList.add("list-row");
+    }
+
     let arrow = document.createElement("span");
     arrow.className = "row-value";
     arrow.textContent = "›";
 
-    open.append(title, arrow);
+    open.append(text, arrow);
     row.append(check, open);
     return row;
 }
@@ -85,10 +110,15 @@ async function showSubtasks()
     }
 
     let rows = [];
+    let parents = [];
+    if (originalTask !== null)
+    {
+        parents = [originalTask, ...await parentsOf(originalTask)];
+    }
     let subtasks = await getSubtasks(taskId);
     for (let i of subtasks)
     {
-        let row = subtaskRow(i, false);
+        let row = subtaskRow(i, false, parents);
         row.classList.add("subtask-saved");
         rows.push(row);
 
@@ -97,7 +127,7 @@ async function showSubtasks()
             let children = await getSubtasks(i.id);
             for (let j of children)
             {
-                let childRow = subtaskRow(j, true);
+                let childRow = subtaskRow(j, true, [i, ...parents]);
                 childRow.classList.add("subtask-saved");
                 rows.push(childRow);
             }

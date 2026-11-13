@@ -75,6 +75,35 @@ function shortDate(text)
 }
 
 
+//Дедлайн задачи текстом
+function deadlineText(task)
+{
+    let text = shortDate(task.deadline_date);
+    if (task.deadline_time !== null)
+    {
+        text = text + ", " + task.deadline_time;
+    }
+    return text;
+}
+
+
+//Дедлайн задачи со словом «до»
+function deadlineLabel(task)
+{
+    let day = shortDate(task.deadline_date);
+    if (day !== "сегодня" && day !== "завтра")
+    {
+        return "до " + deadlineText(task);
+    }
+
+    if (task.deadline_time !== null)
+    {
+        day = day + " до " + task.deadline_time;
+    }
+    return day;
+}
+
+
 //Сегодняшняя дата в шапке
 function showTodayDate()
 {

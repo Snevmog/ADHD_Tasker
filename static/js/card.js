@@ -12,6 +12,8 @@ let times = { start: null, end: null, deadline: null };
 let timesValid = { start: true, end: true, deadline: true };
 let estimate = null;
 let estimateValid = true;
+let remindDays = null;
+let remindValid = true;
 let startState = "";
 let startFolder = null;
 let startCategory = null;
@@ -91,6 +93,7 @@ function showPickerTexts()
     document.getElementById("start_row").hidden = dateValue === "";
     document.getElementById("end_row").hidden = dateValue === "" || times.start === null;
     document.getElementById("deadline_time_row").hidden = deadlineValue === "";
+    document.getElementById("remind_row").hidden = deadlineValue === "";
 
     let error = deadlineError();
     document.getElementById("deadline_error").textContent = error;
@@ -306,6 +309,7 @@ function readEstimateField()
     }
 
     document.getElementById("estimate_error").hidden = true;
+    document.getElementById("field_remind").placeholder = autoRemindDays(estimate) + " дн.";
 }
 
 
@@ -317,6 +321,48 @@ function checkEstimateField()
         showEstimate();
     }
     document.getElementById("estimate_error").hidden = estimateValid;
+}
+
+
+//Напоминать за
+function showRemind()
+{
+    let field = document.getElementById("field_remind");
+    field.value = "";
+    if (remindDays !== null)
+    {
+        field.value = remindDays + " дн.";
+    }
+    field.placeholder = autoRemindDays(estimate) + " дн.";
+}
+
+
+//Ввод дней
+function readRemindField()
+{
+    let text = document.getElementById("field_remind").value.replace("дн.", "").replace("дн", "").trim();
+    let days = Number(text);
+
+    remindDays = null;
+    remindValid = text === "";
+    if (text !== "" && Number.isInteger(days) && days >= 0 && days <= 365)
+    {
+        remindDays = days;
+        remindValid = true;
+    }
+
+    document.getElementById("remind_error").hidden = true;
+}
+
+
+//Проверка дней после ввода
+function checkRemindField()
+{
+    if (remindValid)
+    {
+        showRemind();
+    }
+    document.getElementById("remind_error").hidden = remindValid;
 }
 
 
@@ -345,7 +391,7 @@ function openPicker(input)
 //Значения полей
 function readFields()
 {
-    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), folder_id: selectedFolder, category_id: selectedCategory, date: document.getElementById("field_date").value || null, time_start: times.start, time_end: times.end, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline, estimate: estimate };
+    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), folder_id: selectedFolder, category_id: selectedCategory, date: document.getElementById("field_date").value || null, time_start: times.start, time_end: times.end, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline, remind_days: remindDays, estimate: estimate };
 
     if (fields.date === null)
     {
@@ -358,6 +404,7 @@ function readFields()
     if (fields.deadline_date === null)
     {
         fields.deadline_time = null;
+        fields.remind_days = null;
     }
 
     return fields;
@@ -379,9 +426,15 @@ function fillFields(task)
     selectedFolder = task.folder_id;
     selectedCategory = task.category_id || null;
     estimate = task.estimate;
+    remindDays = task.remind_days;
+    if (remindDays === undefined)
+    {
+        remindDays = null;
+    }
 
     showPickerTexts();
     showEstimate();
+    showRemind();
     fitTextFields();
 }
 
@@ -392,7 +445,7 @@ function fieldsState()
     let fields = readFields();
     delete fields.folder_id;
     delete fields.category_id;
-    let state = JSON.stringify(fields) + newSubtaskTitles().join("\n") + document.getElementById("field_start").value + document.getElementById("field_end").value + document.getElementById("field_deadline_time").value + document.getElementById("field_estimate").value;
+    let state = JSON.stringify(fields) + newSubtaskTitles().join("\n") + document.getElementById("field_start").value + document.getElementById("field_end").value + document.getElementById("field_deadline_time").value + document.getElementById("field_estimate").value + document.getElementById("field_remind").value;
     return state;
 }
 
@@ -451,6 +504,13 @@ async function saveTask(nextPage)
     {
         document.getElementById("estimate_error").hidden = false;
         document.getElementById("field_estimate").focus();
+        return;
+    }
+
+    if (fields.deadline_date !== null && !remindValid)
+    {
+        document.getElementById("remind_error").hidden = false;
+        document.getElementById("field_remind").focus();
         return;
     }
 
@@ -586,6 +646,7 @@ async function startCard()
 
         showPickerTexts();
         showEstimate();
+        showRemind();
         document.getElementById("field_title").focus();
     }
 
@@ -635,6 +696,13 @@ async function startCard()
         field.value = field.value.replace(/\s*ч$/, "");
     });
     document.getElementById("field_estimate").addEventListener("input", readEstimateField);
+    document.getElementById("field_remind").addEventListener("focus", function ()
+    {
+        let field = document.getElementById("field_remind");
+        field.value = field.value.replace(/\s*дн\.?$/, "");
+    });
+    document.getElementById("field_remind").addEventListener("input", readRemindField);
+    document.getElementById("field_remind").addEventListener("blur", checkRemindField);
     document.getElementById("field_estimate").addEventListener("blur", checkEstimateField);
     document.getElementById("field_title").addEventListener("input", function ()
     {

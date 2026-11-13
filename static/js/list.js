@@ -77,35 +77,6 @@ function deadlineKey(task)
 }
 
 
-//Дедлайн задачи текстом
-function deadlineText(task)
-{
-    let text = shortDate(task.deadline_date);
-    if (task.deadline_time !== null)
-    {
-        text = text + ", " + task.deadline_time;
-    }
-    return text;
-}
-
-
-//Дедлайн задачи со словом «до»
-function deadlineLabel(task)
-{
-    let day = shortDate(task.deadline_date);
-    if (day !== "сегодня" && day !== "завтра")
-    {
-        return "до " + deadlineText(task);
-    }
-
-    if (task.deadline_time !== null)
-    {
-        day = day + " до " + task.deadline_time;
-    }
-    return day;
-}
-
-
 //Сравнение дедлайнов, без дедлайна ниже
 function compareKeys(a, b)
 {
@@ -267,6 +238,48 @@ function taskMeta(task, level)
 }
 
 
+//Задачи выше в списке
+function listParents(task)
+{
+    let parents = [];
+    let parent = task;
+    while (parent.parent_id !== null)
+    {
+        parent = allTasks.find(function (item)
+        {
+            return item.id === parent.parent_id;
+        });
+        if (parent === undefined)
+        {
+            break;
+        }
+        parents.push(parent);
+    }
+    return parents;
+}
+
+
+//Насколько горит строка вместе с подзадачами
+function rowHeat(task)
+{
+    if (task.is_done)
+    {
+        return null;
+    }
+
+    let heat = taskHeat(task, listParents(task));
+    for (let i of childrenOf(task.id))
+    {
+        let childHeat = rowHeat(i);
+        if (childHeat !== null && (heat === null || childHeat > heat))
+        {
+            heat = childHeat;
+        }
+    }
+    return heat;
+}
+
+
 //Стрелка раскрытия
 function expandArrow()
 {
@@ -281,6 +294,13 @@ function taskRows(task, level)
     let row = document.createElement("div");
     row.className = "row task-row list-row task-level-" + level;
     row.classList.toggle("task-done", task.is_done);
+
+    let heat = rowHeat(task);
+    if (heat !== null)
+    {
+        row.classList.add("task-heat");
+        row.style.setProperty("--heat", heat + "%");
+    }
 
     let check = document.createElement("button");
     check.type = "button";
