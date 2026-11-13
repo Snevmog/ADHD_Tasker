@@ -59,7 +59,9 @@ migration_2 = ["ALTER TABLE users DROP COLUMN failed_attempts", "ALTER TABLE use
 
 migration_3 = ["CREATE TABLE tasks (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', folder_id TEXT, parent_id TEXT, date TEXT, deadline_date TEXT, deadline_time TEXT, is_important INTEGER NOT NULL DEFAULT 0, is_quick INTEGER NOT NULL DEFAULT 0, estimate REAL, is_done INTEGER NOT NULL DEFAULT 0, done_at INTEGER, closed_by TEXT, is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE TABLE folders (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL DEFAULT '', color TEXT NOT NULL DEFAULT '#2E6E8E', is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE INDEX tasks_user_seq ON tasks (user_id, seq)", "CREATE INDEX folders_user_seq ON folders (user_id, seq)", "ALTER TABLE users ADD COLUMN data_version INTEGER NOT NULL DEFAULT 0"] # задачи и папки, версия данных пользователя
 
-migrations = [migration_1, migration_2, migration_3]
+migration_4 = ["ALTER TABLE tasks ADD COLUMN time_start TEXT", "ALTER TABLE tasks ADD COLUMN time_end TEXT", "ALTER TABLE tasks DROP COLUMN is_important", "ALTER TABLE tasks DROP COLUMN is_quick"] # время у задачи, без «важной» и «быстрой»
+
+migrations = [migration_1, migration_2, migration_3, migration_4]
 
 connection = open_database()
 database_version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -189,10 +191,10 @@ def add_security_headers(response):
 #============================================================================
 # Синхронизация
 
-task_fields = {"title": "text", "description": "text", "folder_id": "id", "parent_id": "id", "date": "date", "deadline_date": "date", "deadline_time": "time", "is_important": "bool", "is_quick": "bool", "estimate": "number", "is_done": "bool", "done_at": "number", "closed_by": "id", "is_deleted": "bool", "created_at": "number"}
+task_fields = {"title": "text", "description": "text", "folder_id": "id", "parent_id": "id", "date": "date", "deadline_date": "date", "deadline_time": "time", "time_start": "time", "time_end": "time", "estimate": "number", "is_done": "bool", "done_at": "number", "closed_by": "id", "is_deleted": "bool", "created_at": "number"}
 folder_fields = {"name": "text", "color": "color", "is_deleted": "bool", "created_at": "number"}
 sync_tables = {"tasks": task_fields, "folders": folder_fields}
-bool_fields = ["is_important", "is_quick", "is_done", "is_deleted"]
+bool_fields = ["is_done", "is_deleted"]
 
 
 def value_is_valid(kind, value):

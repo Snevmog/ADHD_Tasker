@@ -1,7 +1,6 @@
 //============================================================================
 //Строки списков задач
 
-let monthShort = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 let allTasks = [];
 let listFolders = [];
 let expandedTasks = [];
@@ -45,32 +44,6 @@ async function loadList()
 {
     allTasks = await getTasks();
     listFolders = await getFolders();
-}
-
-
-//Дата коротко
-function shortDate(text)
-{
-    let parts = text.split("-");
-    let date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    let today = new Date();
-    today.setHours(0, 0, 0, 0);
-    let days = Math.round((date - today) / (24 * 60 * 60 * 1000));
-
-    let result = date.getDate() + " " + monthShort[date.getMonth()];
-    if (days === 0)
-    {
-        result = "сегодня";
-    }
-    else if (days === 1)
-    {
-        result = "завтра";
-    }
-    else if (date.getFullYear() !== today.getFullYear())
-    {
-        result = result + " " + date.getFullYear();
-    }
-    return result;
 }
 
 

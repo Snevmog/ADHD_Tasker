@@ -134,7 +134,7 @@ async function showList()
         {
             done.push(i);
         }
-        else if (nearestKey(i) !== null || i.is_important)
+        else if (nearestKey(i) !== null)
         {
             urgent.push(i);
         }
@@ -146,7 +146,7 @@ async function showList()
 
     urgent.sort(function (a, b)
     {
-        return compareKeys(nearestKey(a), nearestKey(b)) || Number(b.is_important) - Number(a.is_important) || b.created_at - a.created_at;
+        return compareKeys(nearestKey(a), nearestKey(b)) || b.created_at - a.created_at;
     });
     noDeadline.sort(function (a, b)
     {

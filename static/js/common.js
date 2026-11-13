@@ -4,6 +4,7 @@
 let appVersion = "0.1";
 
 let weekDays = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+let monthShort = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 let monthNames = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 
 let menuItems = [{ page: "today", file: "/today.html", title: "Сегодня", icon: "<rect x='3' y='4.5' width='16' height='14' rx='2.5'></rect><path d='M3 9h16'></path><circle cx='11' cy='13.5' r='2' fill='currentColor' stroke='none'></circle>" }, { page: "calendar", file: "/calendar.html", title: "Календарь", icon: "<rect x='3' y='4.5' width='16' height='14' rx='2.5'></rect><path d='M3 9h16'></path><path d='M7 3v3'></path><path d='M15 3v3'></path>" }, { page: "all", file: "/all.html", title: "Все задачи", icon: "<path d='M4 6.5 5.5 8 8 5'></path><path d='M11 6.5h7'></path><path d='M4 12.5 5.5 14 8 11'></path><path d='M11 12.5h7'></path><path d='M11 18.5h7'></path><circle cx='5.8' cy='18' r='1.6'></circle>" }, { page: "finance", file: "/finance.html", title: "Финансы", icon: "<rect x='3' y='6' width='16' height='12' rx='2.5'></rect><path d='M15 12h4'></path><path d='M6 6V5a2 2 0 0 1 2-2h8'></path>" }, { page: "more", file: "/more.html", title: "Ещё", icon: "<circle cx='5' cy='11' r='1.2' fill='currentColor'></circle><circle cx='11' cy='11' r='1.2' fill='currentColor'></circle><circle cx='17' cy='11' r='1.2' fill='currentColor'></circle>" }];
@@ -45,6 +46,32 @@ function dateText(date)
 {
     let text = weekDays[date.getDay()] + ", " + date.getDate() + " " + monthNames[date.getMonth()];
     return text;
+}
+
+
+//Дата коротко
+function shortDate(text)
+{
+    let parts = text.split("-");
+    let date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    let today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let days = Math.round((date - today) / (24 * 60 * 60 * 1000));
+
+    let result = date.getDate() + " " + monthShort[date.getMonth()];
+    if (days === 0)
+    {
+        result = "сегодня";
+    }
+    else if (days === 1)
+    {
+        result = "завтра";
+    }
+    else if (date.getFullYear() !== today.getFullYear())
+    {
+        result = result + " " + date.getFullYear();
+    }
+    return result;
 }
 
 
@@ -138,7 +165,7 @@ async function startPage()
 //Подтверждение
 
 //Окно подтверждения, по умолчанию «Отмена»
-function askConfirm(question, actionText)
+function askConfirm(question, actionText, saveText)
 {
     return new Promise(function (resolve)
     {
@@ -172,7 +199,22 @@ function askConfirm(question, actionText)
         cancel.className = "confirm-button confirm-cancel";
         cancel.textContent = "Отмена";
 
-        box.append(text, action);
+        let buttons = [action, cancel];
+        box.append(text);
+        if (saveText !== undefined)
+        {
+            let save = document.createElement("button");
+            save.type = "button";
+            save.className = "confirm-button confirm-save";
+            save.textContent = saveText;
+            save.addEventListener("click", function ()
+            {
+                close("save");
+            });
+            box.append(save);
+            buttons.unshift(save);
+        }
+        box.append(action);
         sheet.append(box, cancel);
         backdrop.append(sheet);
 
@@ -202,14 +244,8 @@ function askConfirm(question, actionText)
             else if (event.key === "Tab")
             {
                 event.preventDefault();
-                if (document.activeElement === cancel)
-                {
-                    action.focus();
-                }
-                else
-                {
-                    cancel.focus();
-                }
+                let next = buttons.indexOf(document.activeElement) + 1;
+                buttons[next % buttons.length].focus();
             }
         }
 

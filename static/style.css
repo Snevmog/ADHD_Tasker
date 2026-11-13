@@ -180,7 +180,7 @@ body
     border-bottom: 1px solid var(--line);
 }
 
-.row:last-child
+.row:last-child, .row:not(:has(~ .row:not([hidden])))
 {
     border-bottom: none;
 }
@@ -712,14 +712,14 @@ body
     font-weight: 600;
 }
 
-.card-parent
+.parent-link
 {
-    max-width: min(360px, calc(100vw - 220px));
-    overflow: hidden;
-    color: var(--muted);
+    display: block;
+    margin: -12px 4px 4px 4px;
+    padding: 9px 0;
+    color: var(--accent);
     font-size: 13px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    text-decoration: none;
 }
 
 .header-link
@@ -764,6 +764,8 @@ body
 {
     font-size: 17px;
     font-weight: 600;
+    resize: none;
+    overflow: hidden;
 }
 
 .task-description-field
@@ -796,12 +798,17 @@ body
 
 .picker-row .row-value
 {
-    min-width: 64px;
+    min-width: 76px;
     border-radius: 7px;
     background: var(--block);
     color: var(--ink);
     text-align: center;
-    padding: 6px 10px;
+    padding: 4px 8px;
+}
+
+.picker-row .value-empty
+{
+    color: var(--faint);
 }
 
 .hidden-picker
@@ -815,24 +822,10 @@ body
     cursor: pointer;
 }
 
-.row-right
+.value-row
 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.row-with-chips
-{
-    border-bottom: none;
-}
-
-.chips-row
-{
-    justify-content: flex-start;
     flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 0;
+    row-gap: 4px;
 }
 
 .chip
@@ -858,14 +851,9 @@ body
     font-weight: 600;
 }
 
-.value-box
-{
-    gap: 4px;
-}
-
 .value-field
 {
-    width: 64px;
+    width: 76px;
     border: none;
     border-radius: 7px;
     outline: none;
@@ -875,7 +863,7 @@ body
     font-size: 15px;
     font-variant-numeric: tabular-nums;
     text-align: center;
-    padding: 6px 8px;
+    padding: 4px 8px;
 }
 
 @media (hover: hover)
@@ -898,7 +886,7 @@ body
 
 .value-field::placeholder
 {
-    color: var(--muted);
+    color: var(--faint);
 }
 
 .value-field:focus::placeholder
@@ -1338,6 +1326,12 @@ input:focus-visible, textarea:focus-visible
 {
     border-top: 1px solid var(--line);
     color: var(--danger);
+}
+
+.confirm-save
+{
+    border-top: 1px solid var(--line);
+    color: var(--accent);
 }
 
 .confirm-cancel

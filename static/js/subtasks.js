@@ -51,7 +51,7 @@ function subtaskRow(task, isChild)
     open.className = "task-link subtask-open";
     open.addEventListener("click", function ()
     {
-        saveTask("/task.html?back=" + backName + "&id=" + encodeURIComponent(task.id) + "&trail=" + (trail + 1));
+        saveTask(cardUrl(task.id, path.concat(cardId)));
     });
 
     let title = document.createElement("span");
@@ -156,7 +156,7 @@ function addSubtaskField()
     open.setAttribute("aria-label", "Открыть подзадачу");
     open.addEventListener("click", function ()
     {
-        saveTask("/task.html?back=" + backName + "&id=" + encodeURIComponent(row.dataset.id) + "&trail=" + (trail + 1));
+        saveTask(cardUrl(row.dataset.id, path.concat(cardId)));
     });
 
     row.append(check, field, open);
@@ -206,10 +206,10 @@ async function startSubtasks()
         document.getElementById("folder_section").hidden = true;
         document.getElementById("card_title").textContent = "Подзадача";
         let parentText = document.getElementById("card_parent");
-        parentText.textContent = "в задаче «" + parentTitle + "»";
+        parentText.textContent = "в задаче «" + parentTitle + "» ›";
         if (taskLevel === 2)
         {
-            parentText.textContent = "в подзадаче «" + parentTitle + "»";
+            parentText.textContent = "в подзадаче «" + parentTitle + "» ›";
         }
         parentText.hidden = parentTitle === "";
         document.getElementById("delete_button").textContent = "Удалить подзадачу";
