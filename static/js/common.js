@@ -4,7 +4,9 @@
 let appVersion = "0.1";
 
 let weekDays = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+let weekDayNames = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
 let monthShort = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+let metaIcons = { deadline: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11V1.5"></path><path d="M3 2h6.5L8 4.25 9.5 6.5H3" fill="currentColor"></path></svg>', count: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="6" cy="6" r="4.3"></circle></svg>', parent: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 1.5v4.5a2 2 0 0 0 2 2h5"></path><path d="M7.5 5.5 10 8l-2.5 2.5"></path></svg>', date: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="9" height="8" rx="1.5"></rect><path d="M1.5 5h9"></path></svg>', done: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.5 9.5 3.5"></path></svg>' };
 let monthNames = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 
 let menuItems = [{ page: "today", file: "/today.html", title: "Сегодня", icon: "<rect x='3' y='4.5' width='16' height='14' rx='2.5'></rect><path d='M3 9h16'></path><circle cx='11' cy='13.5' r='2' fill='currentColor' stroke='none'></circle>" }, { page: "calendar", file: "/calendar.html", title: "Календарь", icon: "<rect x='3' y='4.5' width='16' height='14' rx='2.5'></rect><path d='M3 9h16'></path><path d='M7 3v3'></path><path d='M15 3v3'></path>" }, { page: "all", file: "/all.html", title: "Все задачи", icon: "<path d='M4 6.5 5.5 8 8 5'></path><path d='M11 6.5h7'></path><path d='M4 12.5 5.5 14 8 11'></path><path d='M11 12.5h7'></path><path d='M11 18.5h7'></path><circle cx='5.8' cy='18' r='1.6'></circle>" }, { page: "finance", file: "/finance.html", title: "Финансы", icon: "<rect x='3' y='6' width='16' height='12' rx='2.5'></rect><path d='M15 12h4'></path><path d='M6 6V5a2 2 0 0 1 2-2h8'></path>" }, { page: "more", file: "/more.html", title: "Ещё", icon: "<circle cx='5' cy='11' r='1.2' fill='currentColor'></circle><circle cx='11' cy='11' r='1.2' fill='currentColor'></circle><circle cx='17' cy='11' r='1.2' fill='currentColor'></circle>" }];
@@ -49,6 +51,31 @@ function dateText(date)
 }
 
 
+//Дата строкой из времени
+function dayString(time)
+{
+    let date = new Date(time);
+    let text = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+    return text;
+}
+
+
+//Дата и время строкой из времени
+function timeKey(time)
+{
+    let date = new Date(time);
+    let text = dayString(time) + " " + String(date.getHours()).padStart(2, "0") + ":" + String(date.getMinutes()).padStart(2, "0");
+    return text;
+}
+
+
+//Сегодняшняя дата строкой
+function todayString()
+{
+    return dayString(Date.now());
+}
+
+
 //Дата коротко
 function shortDate(text)
 {
@@ -66,6 +93,10 @@ function shortDate(text)
     else if (days === 1)
     {
         result = "завтра";
+    }
+    else if (days === -1)
+    {
+        result = "вчера";
     }
     else if (date.getFullYear() !== today.getFullYear())
     {
@@ -90,6 +121,11 @@ function deadlineText(task)
 //Дедлайн задачи со словом «до»
 function deadlineLabel(task)
 {
+    if (task.deadline_date + " " + (task.deadline_time || "23:59") <= timeKey(Date.now()))
+    {
+        return "дедлайн был " + deadlineText(task);
+    }
+
     let day = shortDate(task.deadline_date);
     if (day !== "сегодня" && day !== "завтра")
     {
@@ -104,13 +140,28 @@ function deadlineLabel(task)
 }
 
 
+//Часть второй строки задачи со значком
+function metaPart(kind, text)
+{
+    let part = document.createElement("span");
+    part.className = "meta-part meta-" + kind;
+    part.innerHTML = metaIcons[kind];
+
+    let words = document.createElement("span");
+    words.textContent = text;
+    part.append(words);
+    return part;
+}
+
+
 //Сегодняшняя дата в шапке
 function showTodayDate()
 {
     let element = document.getElementById("today_date");
     if (element !== null)
     {
-        element.textContent = dateText(new Date());
+        let date = new Date();
+        element.textContent = weekDayNames[date.getDay()] + ", " + date.getDate() + " " + monthNames[date.getMonth()];
     }
 }
 

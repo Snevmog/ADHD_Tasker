@@ -24,7 +24,10 @@
     </header>
 
     <main class="page-content">
-        <div class="empty">Сильно постараюсь здесь сделать список дня (по возможности)</div>
+        <div class="task-sections" id="today_sections">
+            <div class="empty" id="today_empty" hidden>На сегодня задач нет – нажмите +, чтобы добавить</div>
+            <button type="button" class="done-toggle" id="done_toggle" hidden>Скрыть выполненные</button>
+        </div>
     </main>
 
 </div>
@@ -36,5 +39,8 @@
 <script src="/js/db.js"></script>
 <script src="/js/sync.js"></script>
 <script src="/js/common.js"></script>
+<script src="/js/tasks.js"></script>
+<script src="/js/list.js"></script>
+<script src="/js/today.js"></script>
 </body>
 </html>

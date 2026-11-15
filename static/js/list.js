@@ -5,6 +5,9 @@ let allTasks = [];
 let listFolders = [];
 let expandedTasks = [];
 let listBack = "all";
+let toggledSections = [];
+let sectionsKey = "open_sections";
+let sectionsOpen = false;
 
 
 
@@ -44,15 +47,6 @@ async function loadList()
 {
     allTasks = await getTasks();
     listFolders = await getFolders();
-}
-
-
-//Дата строкой из времени
-function dayString(time)
-{
-    let date = new Date(time);
-    let text = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
-    return text;
 }
 
 
@@ -175,6 +169,31 @@ function taskMeta(task, level)
 {
     let parts = [];
 
+    if (level === 0 && task.parent_id !== null)
+    {
+        let parent = allTasks.find(function (item)
+        {
+            return item.id === task.parent_id;
+        });
+        if (parent !== undefined)
+        {
+            parts.push(metaPart("parent", "в задаче «" + parent.title + "»"));
+        }
+    }
+
+    if (!task.is_done && task.date !== null && task.date < todayString())
+    {
+        let day = shortDate(task.date);
+        if (day === "вчера")
+        {
+            parts.push(metaPart("date", "была вчера"));
+        }
+        else
+        {
+            parts.push(metaPart("date", "была на " + day));
+        }
+    }
+
     let children = childrenOf(task.id);
     if (children.length > 0)
     {
@@ -182,27 +201,27 @@ function taskMeta(task, level)
         {
             return child.is_done;
         });
-        parts.push(done.length + " из " + children.length);
+        parts.push(metaPart("count", done.length + " из " + children.length));
     }
 
     let own = deadlineKey(task);
     let child = nearestChild(task);
     if (own !== null && child !== null && deadlineKey(child) < own)
     {
-        parts.push(shortDate(child.deadline_date) + " → " + deadlineText(task));
+        parts.push(metaPart("deadline", shortDate(child.deadline_date) + " → " + deadlineText(task)));
     }
     else if (own !== null)
     {
-        parts.push(deadlineLabel(task));
+        parts.push(metaPart("deadline", deadlineLabel(task)));
     }
     else if (child !== null)
     {
-        parts.push(deadlineLabel(child));
+        parts.push(metaPart("deadline", deadlineLabel(child)));
     }
 
-    if (level === 0 && task.is_done)
+    if (level === 0 && task.is_done && listBack !== "today")
     {
-        parts.push("закрыта " + shortDate(dayString(doneTime(task))));
+        parts.push(metaPart("done", "закрыта " + shortDate(dayString(doneTime(task)))));
     }
 
     let line = document.createElement("span");
@@ -220,13 +239,7 @@ function taskMeta(task, level)
         }
     }
 
-    if (parts.length > 0)
-    {
-        let status = document.createElement("span");
-        status.className = "meta-status";
-        status.textContent = parts.join(" · ");
-        line.append(status);
-    }
+    line.append(...parts);
 
     let meta = document.createElement("span");
     meta.className = "task-meta";
@@ -330,6 +343,24 @@ function taskRows(task, level)
     }
     row.append(check, link);
 
+    if (listBack === "today" && level === 0 && task.date === todayString() && task.time_start !== null)
+    {
+        let time = document.createElement("span");
+        time.className = "time-column";
+        let start = document.createElement("span");
+        start.className = "time-start";
+        start.textContent = task.time_start;
+        time.append(start);
+        if (task.time_end !== null)
+        {
+            let end = document.createElement("span");
+            end.className = "time-end";
+            end.textContent = "до " + task.time_end;
+            time.append(end);
+        }
+        row.insertBefore(time, link);
+    }
+
     let rows = [row];
     let children = childrenOf(task.id);
     if (children.length > 0)
@@ -378,6 +409,87 @@ function toggleExpanded(id)
 
     writeSaved("expanded_tasks", expandedTasks);
     showList();
+}
+
+
+
+//============================================================================
+//Разделы
+
+//Раскрытие раздела
+function toggleSection(name)
+{
+    if (toggledSections.includes(name))
+    {
+        toggledSections = toggledSections.filter(function (item)
+        {
+            return item !== name;
+        });
+    }
+    else
+    {
+        toggledSections.push(name);
+    }
+
+    writeSaved(sectionsKey, toggledSections);
+    showList();
+}
+
+
+//Раздел списка
+function taskSection(name, title, tasks, footer)
+{
+    let section = document.createElement("div");
+    if (tasks.length === 0 && footer === null)
+    {
+        return section;
+    }
+
+    let isOpen = title === "" || toggledSections.includes(name) !== sectionsOpen;
+    if (title !== "")
+    {
+        let header = document.createElement("button");
+        header.type = "button";
+        header.className = "section-toggle";
+        header.classList.toggle("expand-open", isOpen);
+        header.setAttribute("aria-expanded", String(isOpen));
+
+        let nameText = document.createElement("span");
+        nameText.className = "section-name";
+        nameText.textContent = title;
+
+        let count = document.createElement("span");
+        count.className = "section-count";
+        if (tasks.length > 0)
+        {
+            count.textContent = tasks.length;
+        }
+
+        header.append(nameText, count);
+        header.insertAdjacentHTML("beforeend", expandArrow());
+        header.addEventListener("click", function ()
+        {
+            toggleSection(name);
+        });
+        section.append(header);
+    }
+
+    if (isOpen)
+    {
+        let list = document.createElement("div");
+        list.className = "list";
+        for (let i of tasks)
+        {
+            list.append(...taskRows(i, 0));
+        }
+        if (footer !== null)
+        {
+            list.append(footer);
+        }
+        section.append(list);
+    }
+
+    return section;
 }
 
 

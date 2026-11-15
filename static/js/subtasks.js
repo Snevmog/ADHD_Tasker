@@ -72,12 +72,9 @@ function subtaskRow(task, isChild, parents)
     text.append(title);
     if (task.deadline_date !== null && !task.is_done)
     {
-        let status = document.createElement("span");
-        status.className = "meta-status";
-        status.textContent = deadlineLabel(task);
         let line = document.createElement("span");
         line.className = "meta-line";
-        line.append(status);
+        line.append(metaPart("deadline", deadlineLabel(task)));
         let meta = document.createElement("span");
         meta.className = "task-meta";
         meta.append(line);
