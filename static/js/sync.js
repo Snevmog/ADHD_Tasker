@@ -234,7 +234,7 @@ async function saveServerRecords(answer, sentKeys)
 }
 
 
-//Отличаются ли записи, кроме времени правки
+//Отличаются ли записи
 function recordDiffers(oldRecord, newRecord)
 {
     for (let i in newRecord)

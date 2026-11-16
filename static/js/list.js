@@ -71,7 +71,7 @@ function deadlineKey(task)
 }
 
 
-//Сравнение дедлайнов, без дедлайна ниже
+//Сравнение дедлайнов
 function compareKeys(a, b)
 {
     if (a === b)
@@ -272,7 +272,7 @@ function listParents(task)
 }
 
 
-//Насколько горит строка вместе с подзадачами
+//Насколько горит строка
 function rowHeat(task)
 {
     if (task.is_done)

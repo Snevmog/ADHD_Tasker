@@ -58,7 +58,7 @@ async function createTask(fields, id)
 }
 
 
-//За сколько дней напоминать, если не выбрано
+//Напоминание по умолчанию
 function autoRemindDays(hours)
 {
     if (hours === null || hours <= 2)

@@ -244,7 +244,7 @@ async function startPage()
 //============================================================================
 //Подтверждение
 
-//Окно подтверждения, по умолчанию «Отмена»
+//Окно подтверждения
 function askConfirm(question, actionText, saveText)
 {
     return new Promise(function (resolve)

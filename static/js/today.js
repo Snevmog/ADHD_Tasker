@@ -8,7 +8,7 @@ let showDone = true;
 
 
 
-//Дедлайн задачи для сравнения, и у закрытой
+//Дедлайн для сравнения
 function deadlineMoment(task)
 {
     if (task.deadline_date === null)
@@ -19,7 +19,7 @@ function deadlineMoment(task)
 }
 
 
-//Задача пропущена: прошла дата или дедлайн
+//Пропущена ли задача
 function isMissed(task)
 {
     if (task.is_done)
@@ -33,7 +33,29 @@ function isMissed(task)
 }
 
 
-//Категория задачи, у подзадачи – категория её задачи
+//Закрыта ли сегодня
+function isClosedToday(task)
+{
+    return task.is_done && dayString(doneTime(task)) === todayString();
+}
+
+
+//Есть ли задача в плане на день
+function inDayPlan(task)
+{
+    if (task.date === todayString())
+    {
+        return true;
+    }
+    if (!isClosedToday(task))
+    {
+        return false;
+    }
+    return !listParents(task).some(isClosedToday);
+}
+
+
+//Категория задачи
 function taskCategory(task)
 {
     let root = task;
@@ -64,7 +86,7 @@ function taskCategory(task)
 }
 
 
-//Закрытые вниз, остальные по порядку
+//Порядок задач в разделе
 function sortDay(tasks, compare)
 {
     tasks.sort(function (a, b)
@@ -83,7 +105,7 @@ function sortDay(tasks, compare)
 }
 
 
-//Пропущенные: сначала дедлайны, потом даты
+//Порядок пропущенных
 function compareMissed(a, b)
 {
     let aDeadline = deadlineMoment(a);
@@ -98,6 +120,41 @@ function compareMissed(a, b)
         bDeadline = null;
     }
     return compareKeys(aDeadline, bDeadline) || compareKeys(a.date, b.date);
+}
+
+
+//Горит ли задача
+function isBurning(task)
+{
+    if (task.is_done || task.deadline_date === null || task.date === todayString() || isMissed(task))
+    {
+        return false;
+    }
+    return taskHeat(task, listParents(task)) !== null;
+}
+
+
+//Горящие задачи
+function burningTasks()
+{
+    let burning = allTasks.filter(isBurning);
+    let ids = burning.map(function (task)
+    {
+        return task.id;
+    });
+
+    burning = burning.filter(function (task)
+    {
+        return !listParents(task).some(function (parent)
+        {
+            return ids.includes(parent.id);
+        });
+    });
+    burning.sort(function (a, b)
+    {
+        return compareKeys(nearestKey(a), nearestKey(b)) || a.created_at - b.created_at;
+    });
+    return burning;
 }
 
 
@@ -146,21 +203,25 @@ async function showList()
     let doneCount = 0;
     for (let i of allTasks)
     {
-        let isToday = isMissed(i) || i.date === today;
-        if (isToday && i.is_done)
-        {
-            doneCount = doneCount + 1;
-        }
-        if (!isToday || (i.is_done && !showDone))
-        {
-            continue;
-        }
-
         if (isMissed(i))
         {
             missed.push(i);
+            continue;
         }
-        else if (i.time_start !== null)
+        if (!inDayPlan(i))
+        {
+            continue;
+        }
+        if (i.is_done)
+        {
+            doneCount = doneCount + 1;
+            if (!showDone)
+            {
+                continue;
+            }
+        }
+
+        if (i.date === today && i.time_start !== null)
         {
             timed.push(i);
         }
@@ -188,11 +249,13 @@ async function showList()
         return compareKeys(a.time_start, b.time_start) || a.created_at - b.created_at;
     });
 
+    let burning = burningTasks();
+
     let box = document.getElementById("today_sections");
-    box.replaceChildren();
-    if (missed.length > 0)
+    box.replaceChildren(taskSection("missed", "Пропущено", missed, null), taskSection("burning", "Горит", burning, null));
+    if (missed.length + burning.length > 0)
     {
-        box.append(taskSection("missed", "Пропущено", missed, null), dayDivider());
+        box.append(dayDivider());
     }
 
     box.append(taskSection("time", "По времени", timed, null));
