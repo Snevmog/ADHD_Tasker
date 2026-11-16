@@ -50,7 +50,7 @@ async function createTask(fields, id)
         id = newId();
     }
 
-    let task = { title: "", description: "", folder_id: null, category_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, remind_days: null, time_start: null, time_end: null, estimate: null, is_done: false, done_at: null, closed_by: null, is_deleted: false, created_at: Date.now() };
+    let task = { title: "", description: "", folder_id: null, category_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, remind_days: null, time_start: null, time_end: null, day_order: null, estimate: null, is_done: false, done_at: null, closed_by: null, is_deleted: false, created_at: Date.now() };
     Object.assign(task, fields);
 
     let savedTask = await saveChanges("tasks", id, task);

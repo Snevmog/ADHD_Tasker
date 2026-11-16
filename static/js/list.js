@@ -306,6 +306,7 @@ function taskRows(task, level)
 {
     let row = document.createElement("div");
     row.className = "row task-row list-row task-level-" + level;
+    row.dataset.id = task.id;
     row.classList.toggle("task-done", task.is_done);
 
     let heat = rowHeat(task);
