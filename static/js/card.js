@@ -382,7 +382,7 @@ function openPicker(input)
 //Значения полей
 function readFields()
 {
-    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), folder_id: selectedFolder, category_id: selectedCategory, date: document.getElementById("field_date").value || null, time_start: times.start, time_end: times.end, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline, remind_days: remindDays, estimate: estimate };
+    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), checklist: checklistValue(), folder_id: selectedFolder, category_id: selectedCategory, date: document.getElementById("field_date").value || null, time_start: times.start, time_end: times.end, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline, remind_days: remindDays, estimate: estimate };
 
     if (fields.date === null)
     {
@@ -436,7 +436,8 @@ function fieldsState()
     let fields = readFields();
     delete fields.folder_id;
     delete fields.category_id;
-    let state = JSON.stringify(fields) + newSubtaskTitles().join("\n") + document.getElementById("field_start").value + document.getElementById("field_end").value + document.getElementById("field_deadline_time").value + document.getElementById("field_estimate").value + document.getElementById("field_remind").value;
+    delete fields.checklist;
+    let state = JSON.stringify(fields) + checklistState() + newSubtaskTitles().join("\n") + document.getElementById("field_start").value + document.getElementById("field_end").value + document.getElementById("field_deadline_time").value + document.getElementById("field_estimate").value + document.getElementById("field_remind").value;
     return state;
 }
 
@@ -529,6 +530,10 @@ async function saveTask(nextPage)
                 if (oldValue === undefined)
                 {
                     oldValue = null;
+                }
+                if (i === "checklist" && oldValue === null)
+                {
+                    oldValue = "";
                 }
                 if (fields[i] !== oldValue)
                 {
@@ -644,6 +649,7 @@ async function startCard()
     await startFolders();
     await startCategories();
     await startSubtasks();
+    startChecklist();
     if (originalTask !== null && originalTask.parent_id !== null)
     {
         let parentLink = document.getElementById("card_parent");

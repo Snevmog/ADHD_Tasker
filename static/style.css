@@ -477,7 +477,7 @@ body
     vertical-align: baseline;
 }
 
-.task-done .strike-mark::after
+.task-done .strike-mark::after, .check-text .strike-mark::after
 {
     content: "";
     position: absolute;
@@ -1011,6 +1011,104 @@ body
 .task-title-field::placeholder, .task-description-field::placeholder
 {
     color: var(--faint);
+}
+
+.check-list:not(:empty)
+{
+    margin: 6px 6px 0 6px;
+    border-top: 1px solid var(--line);
+    padding-top: 6px;
+}
+
+.check-row
+{
+    display: flex;
+    align-items: center;
+}
+
+.check-box
+{
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    width: 32px;
+    height: 36px;
+    margin-left: -8px;
+    border: none;
+    background: transparent;
+    color: transparent;
+    padding: 0 0 0 8px;
+    cursor: pointer;
+}
+
+.check-box svg
+{
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--faint);
+    border-radius: 5px;
+    padding: 2px;
+}
+
+.check-done .check-box
+{
+    color: var(--surface);
+}
+
+.check-done .check-box svg
+{
+    border-color: var(--muted);
+    background: var(--muted);
+}
+
+.check-field
+{
+    flex: 1;
+    min-width: 0;
+    border: none;
+    border-radius: 6px;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    padding: 6px;
+}
+
+.check-field:focus
+{
+    background: var(--block);
+}
+
+.check-field::placeholder
+{
+    color: var(--faint);
+}
+
+.check-text
+{
+    position: relative;
+    min-width: 0;
+    margin: 6px;
+    color: var(--faint);
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: text;
+}
+
+.check-add
+{
+    align-self: flex-start;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 15px;
+    padding: 8px 6px;
+    cursor: pointer;
 }
 
 .task-group

@@ -1,9 +1,9 @@
 //============================================================================
 //Кэш
 
-let cacheName = "adhd-tasker-v71";
+let cacheName = "adhd-tasker-v73";
 
-let filesForOffline = ["/login.html", "/today.html", "/task.html", "/calendar.html", "/all.html", "/archive.html", "/finance.html", "/more.html", "/style.css", "/manifest.json", "/js/theme.js", "/js/common.js", "/js/db.js", "/js/sync.js", "/js/more.js", "/js/login.js", "/js/tasks.js", "/js/card.js", "/js/folders.js", "/js/categories.js", "/js/subtasks.js", "/js/list.js", "/js/drag.js", "/js/all.js", "/js/today.js", "/js/archive.js", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png"];
+let filesForOffline = ["/login.html", "/today.html", "/task.html", "/calendar.html", "/all.html", "/archive.html", "/finance.html", "/more.html", "/style.css", "/manifest.json", "/js/theme.js", "/js/common.js", "/js/db.js", "/js/sync.js", "/js/more.js", "/js/login.js", "/js/tasks.js", "/js/card.js", "/js/folders.js", "/js/categories.js", "/js/subtasks.js", "/js/checklist.js", "/js/list.js", "/js/drag.js", "/js/all.js", "/js/today.js", "/js/archive.js", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 
 

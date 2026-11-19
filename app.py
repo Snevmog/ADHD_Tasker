@@ -66,9 +66,12 @@ migration_5 = ["CREATE TABLE categories (id TEXT PRIMARY KEY, user_id INTEGER NO
 migration_6 = ["ALTER TABLE tasks ADD COLUMN remind_days INTEGER"] # за сколько дней напоминать о дедлайне
 
 migration_7 = ["ALTER TABLE tasks ADD COLUMN day_order INTEGER"] # порядок задач в дне
+
 migration_8 = ["ALTER TABLE tasks ADD COLUMN list_order INTEGER"] # порядок задач без срока
 
-migrations = [migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8]
+migration_9 = ["ALTER TABLE tasks ADD COLUMN checklist TEXT NOT NULL DEFAULT ''"] # список в описании
+
+migrations = [migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8, migration_9]
 
 connection = open_database()
 database_version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -198,7 +201,7 @@ def add_security_headers(response):
 #============================================================================
 # Синхронизация
 
-task_fields = {"title": "text", "description": "text", "folder_id": "id", "category_id": "id", "parent_id": "id", "date": "date", "deadline_date": "date", "deadline_time": "time", "remind_days": "number", "time_start": "time", "time_end": "time", "day_order": "number", "list_order": "number", "estimate": "number", "is_done": "bool", "done_at": "number", "closed_by": "id", "is_deleted": "bool", "created_at": "number"}
+task_fields = {"title": "text", "description": "text", "checklist": "text", "folder_id": "id", "category_id": "id", "parent_id": "id", "date": "date", "deadline_date": "date", "deadline_time": "time", "remind_days": "number", "time_start": "time", "time_end": "time", "day_order": "number", "list_order": "number", "estimate": "number", "is_done": "bool", "done_at": "number", "closed_by": "id", "is_deleted": "bool", "created_at": "number"}
 folder_fields = {"name": "text", "color": "color", "category_id": "id", "is_deleted": "bool", "created_at": "number"}
 category_fields = {"name": "text", "is_deleted": "bool", "created_at": "number"}
 sync_tables = {"tasks": task_fields, "folders": folder_fields, "categories": category_fields}

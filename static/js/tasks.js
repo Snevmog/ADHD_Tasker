@@ -50,7 +50,7 @@ async function createTask(fields, id)
         id = newId();
     }
 
-    let task = { title: "", description: "", folder_id: null, category_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, remind_days: null, time_start: null, time_end: null, day_order: null, list_order: null, estimate: null, is_done: false, done_at: null, closed_by: null, is_deleted: false, created_at: Date.now() };
+    let task = { title: "", description: "", checklist: "", folder_id: null, category_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, remind_days: null, time_start: null, time_end: null, day_order: null, list_order: null, estimate: null, is_done: false, done_at: null, closed_by: null, is_deleted: false, created_at: Date.now() };
     Object.assign(task, fields);
 
     let savedTask = await saveChanges("tasks", id, task);
@@ -224,6 +224,25 @@ async function getSubtasks(parentId)
         return a.created_at - b.created_at;
     });
     return subtasks;
+}
+
+
+//Пункты списка задачи
+function checklistItems(task)
+{
+    if (!task.checklist)
+    {
+        return [];
+    }
+
+    try
+    {
+        return JSON.parse(task.checklist);
+    }
+    catch (error)
+    {
+        return [];
+    }
 }
 
 

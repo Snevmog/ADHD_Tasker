@@ -212,6 +212,16 @@ function taskMeta(task, level)
         parts.push(metaPart("count", done.length + " из " + children.length));
     }
 
+    let items = checklistItems(task);
+    if (items.length > 0)
+    {
+        let checked = items.filter(function (item)
+        {
+            return item.done;
+        });
+        parts.push(metaPart("list", checked.length + " из " + items.length));
+    }
+
     let own = deadlineKey(task);
     let child = nearestChild(task);
     if (own !== null && child !== null && deadlineKey(child) < own)
