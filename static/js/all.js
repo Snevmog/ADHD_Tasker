@@ -1,30 +1,88 @@
 //============================================================================
 //Все задачи
 
-let week = 7 * 24 * 60 * 60 * 1000;
+let currentTab = "all";
+let taskEmpty = document.getElementById("task_empty");
+let tabEmpty = { all: "Пока пусто – добавьте первую задачу", no_date: "Задач без срока нет", deadlines: "Задач с дедлайном нет", dates: "Задач с датой нет" };
 
 
 
-//Строка перехода в архив
-function archiveRow(count)
+//Место задачи без срока
+function listOrder(task)
 {
-    let row = document.createElement("a");
-    row.className = "row archive-row";
-    row.href = "/archive.html";
-
-    let title = document.createElement("span");
-    title.textContent = "Архив";
-
-    let value = document.createElement("span");
-    value.className = "row-value";
-    value.textContent = "›";
-    if (count > 0)
+    if (task.list_order === null || task.list_order === undefined)
     {
-        value.textContent = count + " ›";
+        return 0;
     }
+    return task.list_order;
+}
 
-    row.append(title, value);
-    return row;
+
+//Сравнение задач без срока
+function compareNoDate(a, b)
+{
+    return listOrder(a) - listOrder(b) || b.created_at - a.created_at;
+}
+
+//Раздел без срока
+function noDateSection(title, tasks)
+{
+    let section = taskSection("no_date", title, tasks, null);
+    let list = section.querySelector(".list");
+    if (list !== null)
+    {
+        list.classList.add("sort-list");
+    }
+    return section;
+}
+
+
+//Сохранение порядка без срока
+async function saveNoDateOrder(ids)
+{
+    let all = allTasks.filter(function (task)
+    {
+        return task.parent_id === null && !task.is_done && task.date === null && nearestKey(task) === null;
+    });
+    all.sort(compareNoDate);
+
+    let next = 0;
+    let order = all.map(function (task)
+    {
+        if (!ids.includes(task.id))
+        {
+            return task.id;
+        }
+        next = next + 1;
+        return ids[next - 1];
+    });
+    await saveTaskOrder(order);
+}
+
+
+
+//Выбор вкладки
+function chooseTab(name)
+{
+    currentTab = name;
+    try
+    {
+        localStorage.setItem("all_tab", name);
+    }
+    catch (error)
+    {
+    }
+    showList();
+}
+
+
+//Кнопки вкладок
+function showTabs()
+{
+    for (let i of document.querySelectorAll("#all_tabs button"))
+    {
+        i.setAttribute("aria-pressed", String(i.dataset.tab === currentTab));
+    }
 }
 
 
@@ -32,65 +90,70 @@ function archiveRow(count)
 //============================================================================
 //Список задач
 
-//Отрисовка всех разделов
+//Отрисовка страницы
 async function showList()
 {
     await loadList();
+    showTabs();
+    showFolderButton();
 
-    let urgent = [];
-    let noDeadline = [];
-    let done = [];
-    let archived = 0;
+    let groups = { deadlines: [], dates: [], no_date: [] };
     for (let i of allTasks)
     {
-        if (i.parent_id !== null)
+        if (i.parent_id !== null || i.is_done || !folderFits(i))
         {
             continue;
         }
 
-        if (i.is_done && doneTime(i) < Date.now() - week)
+        if (nearestKey(i) !== null)
         {
-            archived = archived + 1;
+            groups.deadlines.push(i);
         }
-        else if (i.is_done)
+        else if (i.date !== null)
         {
-            done.push(i);
+            groups.dates.push(i);
         }
-        else if (nearestKey(i) !== null)
+        else
         {
-            urgent.push(i);
-        }
-        else if (i.date === null)
-        {
-            noDeadline.push(i);
+            groups.no_date.push(i);
         }
     }
 
-    urgent.sort(function (a, b)
+    groups.deadlines.sort(function (a, b)
     {
         return compareKeys(nearestKey(a), nearestKey(b)) || b.created_at - a.created_at;
     });
-    noDeadline.sort(function (a, b)
+    groups.dates.sort(function (a, b)
     {
-        return b.created_at - a.created_at;
+        return compareKeys(a.date, b.date) || b.created_at - a.created_at;
     });
-    done.sort(function (a, b)
-    {
-        return doneTime(b) - doneTime(a);
-    });
-
-    let footer = null;
-    if (done.length > 0 || archived > 0)
-    {
-        footer = archiveRow(archived);
-    }
+    groups.no_date.sort(compareNoDate);
 
     let box = document.getElementById("task_sections");
-    box.replaceChildren(taskSection("urgent", "", urgent, null), taskSection("no_deadline", "Без срока", noDeadline, null), taskSection("done", "Выполненные", done, footer));
+    let count = 0;
+    if (currentTab === "all")
+    {
+        box.replaceChildren(taskSection("deadlines", "Дедлайны", groups.deadlines, null), taskSection("dates", "Даты", groups.dates, null), noDateSection("Без срока", groups.no_date));
+        count = groups.deadlines.length + groups.dates.length + groups.no_date.length;
+    }
+    else if (currentTab === "no_date")
+    {
+        box.replaceChildren(noDateSection("", groups.no_date));
+        count = groups.no_date.length;
+    }
+    else
+    {
+        box.replaceChildren(taskSection(currentTab, "", groups[currentTab], null));
+        count = groups[currentTab].length;
+    }
 
-    let isEmpty = urgent.length + noDeadline.length + done.length + archived === 0;
-    box.hidden = isEmpty;
-    document.getElementById("task_empty").hidden = !isEmpty;
+    taskEmpty.hidden = count > 0;
+    taskEmpty.textContent = tabEmpty[currentTab];
+    if (chosenFolders.length > 0)
+    {
+        taskEmpty.textContent = "В выбранных папках таких задач нет";
+    }
+    box.append(taskEmpty);
 }
 
 
@@ -99,6 +162,31 @@ async function showList()
 //Запуск
 
 listBack = "all";
+sectionsKey = "all_toggled";
 toggledSections = readSaved(sectionsKey);
+filterKey = "all_folders";
+chosenFolders = readSaved(filterKey);
+try
+{
+    currentTab = localStorage.getItem("all_tab") || "all";
+}
+catch (error)
+{
+}
+if (tabEmpty[currentTab] === undefined)
+{
+    currentTab = "all";
+}
+for (let i of document.querySelectorAll("#all_tabs button"))
+{
+    i.addEventListener("click", function ()
+    {
+        chooseTab(i.dataset.tab);
+    });
+}
+startFolderFilter();
+saveOrder = saveNoDateOrder;
+orderField = "list_order";
+startSorting(document.getElementById("task_sections"));
 window.addEventListener("pageshow", showList);
 window.addEventListener("datachange", showList);

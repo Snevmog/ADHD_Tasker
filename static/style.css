@@ -685,13 +685,13 @@ body
     background: var(--faint);
 }
 
-.day-list
+.sort-list
 {
     -webkit-user-select: none;
     user-select: none;
 }
 
-.day-list .list-link
+.sort-list .list-link
 {
     -webkit-touch-callout: none;
 }
@@ -702,7 +702,7 @@ body
     transition: transform 0.15s;
 }
 
-.day-list:has(.row-dragging)
+.sort-list:has(.row-dragging)
 {
     overflow: visible;
 }
@@ -746,10 +746,105 @@ body
     cursor: pointer;
 }
 
-.archive-row
+.all-tabs
 {
-    color: var(--ink);
-    text-decoration: none;
+    margin: 4px 0 12px 0;
+}
+
+.all-tabs button
+{
+    font-size: 13px;
+    padding: 7px 4px;
+}
+
+.folder-pick
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    margin-bottom: 12px;
+    padding: 6px 10px 6px 14px;
+}
+
+.list-tools + .task-sections > :first-child > .section-toggle:first-child, .filter-chips + .task-sections > :first-child > .section-toggle:first-child
+{
+    margin-top: 10px;
+}
+
+.folder-pick .folder-dot
+{
+    flex-shrink: 0;
+    margin-right: 0;
+    vertical-align: middle;
+}
+
+.folder-pick .folder-dot:last-of-type
+{
+    margin-right: 2px;
+}
+
+.folder-pick-text
+{
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.folder-pick svg
+{
+    flex-shrink: 0;
+}
+
+.filter-row
+{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 12px;
+}
+
+.filter-check
+{
+    display: flex;
+    width: 16px;
+    color: var(--accent);
+}
+
+.list-tools
+{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.list-tools .folder-pick
+{
+    flex-shrink: 1;
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.sub-link.nav-link
+{
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    width: max-content;
+}
+
+.nav-link svg
+{
+    flex-shrink: 0;
+    overflow: visible;
+}
+
+.sub-link.archive-link
+{
+    flex-shrink: 0;
+    margin: 0 4px;
 }
 
 .archive-back
@@ -785,9 +880,17 @@ body
     color: var(--faint);
 }
 
-.archive-folders
+.filter-chips
 {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 8px;
     margin-top: 12px;
+}
+
+.filter-chips .folder-pick
+{
+    min-width: 0;
 }
 
 .add-button

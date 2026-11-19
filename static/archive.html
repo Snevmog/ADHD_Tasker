@@ -23,13 +23,41 @@
     </header>
 
     <main class="page-content">
-        <a href="/all.html" class="sub-link archive-back">‹ Все задачи</a>
+        <a href="/all.html" class="sub-link nav-link archive-back"><svg width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"></path></svg><svg width="14" height="12" viewBox="0 -0.514 16 13.714" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h8M6 8h8M6 12h8"></path><path d="M2.5 4h.01M2.5 8h.01M2.5 12h.01" stroke-width="2.2"></path></svg><span>Все задачи</span></a>
         <div class="card search-card"><input type="search" class="search-field" id="archive_search" placeholder="Поиск по названию" autocomplete="off"></div>
-        <div class="folder-chips archive-folders" id="archive_folders" hidden></div>
+        <div class="filter-chips">
+            <button type="button" class="chip folder-pick" id="folder_filter" aria-haspopup="dialog"></button>
+            <button type="button" class="chip folder-pick" id="date_filter" aria-haspopup="dialog"></button>
+        </div>
         <div class="task-sections" id="archive_list"></div>
         <div class="empty" id="archive_empty" hidden></div>
     </main>
 
+</div>
+
+<div class="sheet-backdrop" id="filter_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="filter_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="filter_reset">Сбросить</button>
+            <div class="card-title" id="filter_title">Папки</div>
+            <button type="button" class="header-link header-link-main" id="filter_done">Готово</button>
+        </div>
+        <div class="list" id="filter_list"></div>
+    </div>
+</div>
+
+<div class="sheet-backdrop" id="date_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dates_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="dates_reset">Сбросить</button>
+            <div class="card-title" id="dates_title">Даты закрытия</div>
+            <button type="button" class="header-link header-link-main" id="dates_done">Готово</button>
+        </div>
+        <div class="list">
+            <div class="row picker-row"><span>С</span><span class="row-value" id="date_from_text">–</span><input type="date" class="hidden-picker" id="date_from" aria-label="С какого дня"></div>
+            <div class="row picker-row"><span>По</span><span class="row-value" id="date_to_text">–</span><input type="date" class="hidden-picker" id="date_to" aria-label="По какой день"></div>
+        </div>
+    </div>
 </div>
 
 <nav class="bottom-nav" id="bottom_menu"></nav>

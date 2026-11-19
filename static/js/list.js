@@ -7,7 +7,10 @@ let expandedTasks = [];
 let listBack = "all";
 let toggledSections = [];
 let sectionsKey = "open_sections";
-let sectionsOpen = false;
+let sectionsClosed = [];
+let chosenFolders = [];
+let filterKey = "chosen_folders";
+let checkIcon = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg>';
 
 
 
@@ -179,6 +182,11 @@ function taskMeta(task, level)
         {
             parts.push(metaPart("parent", "в задаче «" + parent.title + "»"));
         }
+    }
+
+    if (!task.is_done && task.date !== null && task.date >= todayString() && listBack !== "today")
+    {
+        parts.push(metaPart("date", "на " + shortDate(task.date)));
     }
 
     if (!task.is_done && task.date !== null && task.date < todayString())
@@ -446,7 +454,7 @@ function taskSection(name, title, tasks, footer)
         return section;
     }
 
-    let isOpen = title === "" || toggledSections.includes(name) !== sectionsOpen;
+    let isOpen = title === "" || toggledSections.includes(name) === sectionsClosed.includes(name);
     if (title !== "")
     {
         let header = document.createElement("button");
@@ -491,6 +499,173 @@ function taskSection(name, title, tasks, footer)
     }
 
     return section;
+}
+
+
+
+//============================================================================
+//Фильтр по папкам
+
+//Подходит ли задача под фильтр
+function folderFits(task)
+{
+    return chosenFolders.length === 0 || chosenFolders.includes(task.folder_id || "none");
+}
+
+
+//Кнопка фильтра
+function showFolderButton()
+{
+    let button = document.getElementById("folder_filter");
+    chosenFolders = chosenFolders.filter(function (id)
+    {
+        return id === "none" || listFolders.some(function (folder)
+        {
+            return folder.id === id;
+        });
+    });
+
+    button.replaceChildren();
+    button.classList.toggle("chip-selected", chosenFolders.length > 0);
+    let names = [];
+    for (let i of listFolders)
+    {
+        if (chosenFolders.includes(i.id))
+        {
+            if (names.length < 3)
+            {
+                let dot = document.createElement("span");
+                dot.className = "folder-dot";
+                dot.style.background = i.color;
+                button.append(dot);
+            }
+            names.push(i.name);
+        }
+    }
+    if (chosenFolders.includes("none"))
+    {
+        names.push("Без папки");
+    }
+
+    let text = document.createElement("span");
+    text.className = "folder-pick-text";
+    text.textContent = names.join(", ") || "Все папки";
+    if (names.length > 2)
+    {
+        text.textContent = names.length + " " + wordForm(names.length, "папка", "папки", "папок");
+    }
+    button.append(text);
+    button.insertAdjacentHTML("beforeend", expandArrow());
+}
+
+
+//Список папок в окне фильтра
+function showFilterList()
+{
+    let list = document.getElementById("filter_list");
+    list.replaceChildren();
+
+    let options = listFolders.map(function (folder)
+    {
+        return { id: folder.id, label: folderLabel(folder) };
+    });
+    let none = document.createElement("span");
+    none.className = "folder-name";
+    none.textContent = "Без папки";
+    options.push({ id: "none", label: none });
+
+    for (let i of options)
+    {
+        let row = document.createElement("button");
+        row.type = "button";
+        row.className = "row row-button filter-row";
+        row.setAttribute("aria-pressed", String(chosenFolders.includes(i.id)));
+
+        let mark = document.createElement("span");
+        mark.className = "filter-check";
+        if (chosenFolders.includes(i.id))
+        {
+            mark.innerHTML = checkIcon;
+        }
+
+        row.append(i.label, mark);
+        row.addEventListener("click", function ()
+        {
+            chooseFilterFolder(i.id);
+        });
+        list.append(row);
+    }
+}
+
+
+//Выбор папки в фильтре
+function chooseFilterFolder(id)
+{
+    if (chosenFolders.includes(id))
+    {
+        chosenFolders = chosenFolders.filter(function (item)
+        {
+            return item !== id;
+        });
+    }
+    else
+    {
+        chosenFolders.push(id);
+    }
+
+    writeSaved(filterKey, chosenFolders);
+    showFilterList();
+    showList();
+}
+
+
+//Сброс фильтра
+function resetFilter()
+{
+    chosenFolders = [];
+    writeSaved(filterKey, chosenFolders);
+    showFilterList();
+    showList();
+}
+
+
+//Открытие и закрытие окна фильтра
+function toggleFilterSheet(isOpen)
+{
+    if (isOpen)
+    {
+        showFilterList();
+    }
+    document.getElementById("filter_sheet").hidden = !isOpen;
+}
+
+
+//Запуск фильтра
+function startFolderFilter()
+{
+    document.getElementById("folder_filter").addEventListener("click", function ()
+    {
+        toggleFilterSheet(true);
+    });
+    document.getElementById("filter_done").addEventListener("click", function ()
+    {
+        toggleFilterSheet(false);
+    });
+    document.getElementById("filter_reset").addEventListener("click", resetFilter);
+    document.getElementById("filter_sheet").addEventListener("click", function (event)
+    {
+        if (event.target.id === "filter_sheet")
+        {
+            toggleFilterSheet(false);
+        }
+    });
+    document.addEventListener("keydown", function (event)
+    {
+        if (event.key === "Escape")
+        {
+            toggleFilterSheet(false);
+        }
+    });
 }
 
 

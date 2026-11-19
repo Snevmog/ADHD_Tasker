@@ -2,8 +2,9 @@
 //Архив
 
 let monthTitles = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
-let archiveWeek = 7 * 24 * 60 * 60 * 1000;
-let chosenFolders = [];
+let dayLength = 24 * 60 * 60 * 1000;
+let dateFrom = "";
+let dateTo = "";
 
 
 
@@ -17,6 +18,32 @@ function monthTitle(time)
         title = title + " " + date.getFullYear();
     }
     return title;
+}
+
+
+//Группа закрытой задачи
+function archiveGroup(task)
+{
+    let time = doneTime(task);
+    let age = Date.now() - time;
+    if (dateFrom === "" && dateTo === "")
+    {
+        if (age < dayLength)
+        {
+            return { name: "day", title: "За сутки" };
+        }
+        if (age < 7 * dayLength)
+        {
+            return { name: "week", title: "За неделю" };
+        }
+        if (age < 30 * dayLength)
+        {
+            return { name: "month", title: "За месяц" };
+        }
+    }
+
+    let date = new Date(time);
+    return { name: "month_" + date.getFullYear() + "_" + (date.getMonth() + 1), title: monthTitle(time) };
 }
 
 
@@ -36,87 +63,167 @@ function hasText(task, text)
 }
 
 
-//Кнопки папок для фильтра
-function showFolderFilter()
+//Попадает ли в выбранные даты
+function dateFits(task)
 {
-    let box = document.getElementById("archive_folders");
-    box.replaceChildren();
-    box.hidden = listFolders.length === 0;
-
-    for (let i of listFolders)
-    {
-        let chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "chip folder-chip";
-        chip.classList.toggle("chip-selected", chosenFolders.includes(i.id));
-        chip.append(folderLabel(i));
-        chip.addEventListener("click", function ()
-        {
-            chooseFilterFolder(i.id);
-        });
-        box.append(chip);
-    }
+    let day = dayString(doneTime(task));
+    return (dateFrom === "" || day >= dateFrom) && (dateTo === "" || day <= dateTo);
 }
 
 
-//Выбор папки в фильтре
-function chooseFilterFolder(id)
+
+//============================================================================
+//Фильтр по датам
+
+//Дата для кнопки
+function rangeDate(text)
 {
-    if (chosenFolders.includes(id))
+    let parts = text.split("-");
+    let result = Number(parts[2]) + " " + monthShort[Number(parts[1]) - 1];
+    if (Number(parts[0]) !== new Date().getFullYear())
     {
-        chosenFolders = chosenFolders.filter(function (item)
-        {
-            return item !== id;
-        });
+        result = result + " " + parts[0];
     }
-    else
+    return result;
+}
+
+
+//Кнопка и строки дат
+function showDateFilter()
+{
+    let button = document.getElementById("date_filter");
+    let text = "Любые даты";
+    if (dateFrom !== "" && dateTo !== "")
     {
-        chosenFolders.push(id);
+        text = rangeDate(dateFrom) + " – " + rangeDate(dateTo);
+    }
+    else if (dateFrom !== "")
+    {
+        text = "с " + rangeDate(dateFrom);
+    }
+    else if (dateTo !== "")
+    {
+        text = "по " + rangeDate(dateTo);
     }
 
+    let label = document.createElement("span");
+    label.className = "folder-pick-text";
+    label.textContent = text;
+    button.replaceChildren(label);
+    button.insertAdjacentHTML("beforeend", expandArrow());
+    button.classList.toggle("chip-selected", dateFrom !== "" || dateTo !== "");
+
+    let fields = [["date_from", dateFrom], ["date_to", dateTo]];
+    for (let i of fields)
+    {
+        let field = document.getElementById(i[0]);
+        let value = document.getElementById(i[0] + "_text");
+        field.value = i[1];
+        value.textContent = "–";
+        if (i[1] !== "")
+        {
+            value.textContent = rangeDate(i[1]);
+        }
+        value.classList.toggle("value-empty", i[1] === "");
+    }
+    document.getElementById("date_from").max = dateTo;
+    document.getElementById("date_to").min = dateFrom;
+}
+
+
+//Выбор дат
+function chooseDates()
+{
+    dateFrom = document.getElementById("date_from").value;
+    dateTo = document.getElementById("date_to").value;
+    try
+    {
+        sessionStorage.setItem("archive_dates", JSON.stringify([dateFrom, dateTo]));
+    }
+    catch (error)
+    {
+    }
     showList();
 }
 
+
+//Сброс дат
+function resetDates()
+{
+    document.getElementById("date_from").value = "";
+    document.getElementById("date_to").value = "";
+    chooseDates();
+}
+
+
+//Открытие и закрытие окна дат
+function toggleDateSheet(isOpen)
+{
+    document.getElementById("date_sheet").hidden = !isOpen;
+}
+
+
+
+//============================================================================
+//Список архива
 
 //Отрисовка архива
 async function showList()
 {
     await loadList();
-    showFolderFilter();
+    showFolderButton();
+    showDateFilter();
 
     let text = document.getElementById("archive_search").value.trim().toLowerCase();
     let archived = allTasks.filter(function (task)
     {
-        return task.parent_id === null && task.is_done && doneTime(task) < Date.now() - archiveWeek;
+        return task.parent_id === null && task.is_done;
     });
     let shown = archived.filter(function (task)
     {
-        let folderFits = chosenFolders.length === 0 || chosenFolders.includes(task.folder_id);
-        return folderFits && (text === "" || hasText(task, text));
+        return folderFits(task) && dateFits(task) && (text === "" || hasText(task, text));
     });
     shown.sort(function (a, b)
     {
         return doneTime(b) - doneTime(a);
     });
 
-    let box = document.getElementById("archive_list");
-    box.replaceChildren();
-    let list = null;
-    let lastTitle = "";
+    let groups = [];
     for (let i of shown)
     {
-        let title = monthTitle(doneTime(i));
-        if (title !== lastTitle)
+        let group = archiveGroup(i);
+        if (groups.length === 0 || groups[groups.length - 1].name !== group.name)
+        {
+            group.tasks = [];
+            groups.push(group);
+        }
+        groups[groups.length - 1].tasks.push(i);
+    }
+
+    sectionsClosed = groups.map(function (group)
+    {
+        return group.name;
+    }).filter(function (name)
+    {
+        return name !== "day" && name !== "week";
+    });
+
+    let isFiltered = text !== "" || dateFrom !== "" || dateTo !== "";
+    let box = document.getElementById("archive_list");
+    box.replaceChildren();
+    for (let i of groups)
+    {
+        if (isFiltered)
         {
             let header = document.createElement("div");
             header.className = "section-title";
-            header.textContent = title;
-            list = document.createElement("div");
-            list.className = "list";
-            box.append(header, list);
-            lastTitle = title;
+            header.textContent = i.title;
+            box.append(header, taskSection(i.name, "", i.tasks, null));
         }
-        list.append(...taskRows(i, 0));
+        else
+        {
+            box.append(taskSection(i.name, i.title, i.tasks, null));
+        }
     }
 
     let empty = document.getElementById("archive_empty");
@@ -124,7 +231,7 @@ async function showList()
     empty.textContent = "Ничего не нашлось";
     if (archived.length === 0)
     {
-        empty.textContent = "В архиве пока пусто – здесь будут задачи, закрытые больше недели назад";
+        empty.textContent = "В архиве пока пусто – сюда попадают закрытые задачи";
     }
 }
 
@@ -134,6 +241,55 @@ async function showList()
 //Запуск
 
 listBack = "archive";
+sectionsKey = "archive_toggled";
+toggledSections = readSaved(sectionsKey);
+filterKey = "archive_folders";
+chosenFolders = readSaved(filterKey);
+startFolderFilter();
+try
+{
+    let saved = JSON.parse(sessionStorage.getItem("archive_dates") || "[\"\", \"\"]");
+    dateFrom = saved[0];
+    dateTo = saved[1];
+}
+catch (error)
+{
+}
+
+for (let i of [document.getElementById("date_from"), document.getElementById("date_to")])
+{
+    i.addEventListener("click", function ()
+    {
+        if (i.showPicker)
+        {
+            i.showPicker();
+        }
+    });
+    i.addEventListener("change", chooseDates);
+}
+document.getElementById("date_filter").addEventListener("click", function ()
+{
+    toggleDateSheet(true);
+});
+document.getElementById("dates_done").addEventListener("click", function ()
+{
+    toggleDateSheet(false);
+});
+document.getElementById("dates_reset").addEventListener("click", resetDates);
+document.getElementById("date_sheet").addEventListener("click", function (event)
+{
+    if (event.target.id === "date_sheet")
+    {
+        toggleDateSheet(false);
+    }
+});
+document.addEventListener("keydown", function (event)
+{
+    if (event.key === "Escape")
+    {
+        toggleDateSheet(false);
+    }
+});
 document.getElementById("archive_search").addEventListener("input", showList);
 window.addEventListener("pageshow", showList);
 window.addEventListener("datachange", showList);
