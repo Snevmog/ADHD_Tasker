@@ -18,19 +18,35 @@
     <header class="page-header">
         <div>
             <h1>Все задачи</h1>
-            <div class="subtitle">по срочности</div>
         </div>
         <div class="network" id="network_status"><span class="network-dot"></span><span class="network-text">…</span></div>
     </header>
 
     <main class="page-content">
-        <div class="task-sections" id="task_sections" hidden></div>
-        <div class="empty" id="task_empty" hidden>Пока пусто – добавьте первую задачу</div>
+        <div class="segmented all-tabs" id="all_tabs"><button type="button" data-tab="all">Все</button><button type="button" data-tab="no_date">Без срока</button><button type="button" data-tab="deadlines">Дедлайны</button><button type="button" data-tab="dates">Даты</button></div>
+        <div class="list-tools">
+            <button type="button" class="chip folder-pick" id="folder_filter" aria-haspopup="dialog"></button>
+            <a href="/archive.html" class="sub-link nav-link archive-link"><svg width="14" height="12" viewBox="0 -0.514 16 13.714" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="3.5" rx="1"></rect><path d="M2.5 6v6.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6"></path><path d="M6.5 9h3"></path></svg><span>Архив</span><svg width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"></path></svg></a>
+        </div>
+        <div class="task-sections" id="task_sections">
+            <div class="empty" id="task_empty" hidden></div>
+        </div>
     </main>
 
 </div>
 
 <a href="/task.html?back=all" class="add-button" aria-label="Новая задача"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></a>
+
+<div class="sheet-backdrop" id="filter_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="filter_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="filter_reset">Сбросить</button>
+            <div class="card-title" id="filter_title">Папки</div>
+            <button type="button" class="header-link header-link-main" id="filter_done">Готово</button>
+        </div>
+        <div class="list" id="filter_list"></div>
+    </div>
+</div>
 
 <nav class="bottom-nav" id="bottom_menu"></nav>
 
@@ -39,6 +55,7 @@
 <script src="/js/common.js"></script>
 <script src="/js/tasks.js"></script>
 <script src="/js/list.js"></script>
+<script src="/js/drag.js"></script>
 <script src="/js/all.js"></script>
 </body>
 </html>

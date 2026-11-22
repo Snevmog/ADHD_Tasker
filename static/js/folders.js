@@ -5,6 +5,7 @@ let folderColors = [{ color: "#2E6E8E", name: "Синий" }, { color: "#3A9A9A"
 let folders = [];
 let selectedFolder = null;
 let editedFolder = null;
+let editedFolderCategory = null;
 let folderColor = folderColors[0].color;
 let sheetFromList = false;
 let hue = 0;
@@ -56,6 +57,7 @@ function showFolders()
     chips.append(newChip);
 
     document.getElementById("folder_edit_link").hidden = folders.length === 0;
+    showCategories();
 }
 
 
@@ -65,10 +67,12 @@ function chooseFolder(id)
     if (selectedFolder === id)
     {
         selectedFolder = null;
+        releaseFolderCategory();
     }
     else
     {
         selectedFolder = id;
+        applyFolderCategory(id);
     }
 
     showFolders();
@@ -130,6 +134,46 @@ function showColors()
     {
         custom.style.background = folderColor;
     }
+}
+
+
+//Кнопки категорий в окне папки
+function showFolderCategories()
+{
+    let chips = document.getElementById("folder_category_chips");
+    chips.innerHTML = "";
+
+    for (let i of categories)
+    {
+        let chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.classList.toggle("chip-selected", i.id === editedFolderCategory);
+        chip.textContent = i.name;
+        chip.addEventListener("click", function ()
+        {
+            if (editedFolderCategory === i.id)
+            {
+                editedFolderCategory = null;
+            }
+            else
+            {
+                editedFolderCategory = i.id;
+            }
+            showFolderCategories();
+        });
+        chips.append(chip);
+    }
+
+    let newChip = document.createElement("button");
+    newChip.type = "button";
+    newChip.className = "chip chip-new";
+    newChip.textContent = "+ Новая";
+    newChip.addEventListener("click", function ()
+    {
+        openCategoryEditor(null, false, true);
+    });
+    chips.append(newChip);
 }
 
 
@@ -330,11 +374,13 @@ function openFolderEditor(folder, fromList)
     let title = "Новая папка";
     let name = "";
     folderColor = folderColors[folders.length % folderColors.length].color;
+    editedFolderCategory = null;
     if (folder !== null)
     {
         title = "Папка";
         name = folder.name;
         folderColor = folder.color;
+        editedFolderCategory = folder.category_id || null;
     }
 
     document.getElementById("sheet_title").textContent = title;
@@ -353,6 +399,7 @@ function openFolderEditor(folder, fromList)
     document.getElementById("folder_sheet").hidden = false;
 
     showColors();
+    showFolderCategories();
     document.getElementById("folder_name").focus();
 }
 
@@ -409,15 +456,20 @@ async function saveFolder()
 
     if (editedFolder === null)
     {
-        let folder = await createFolder(name, folderColor);
+        let folder = await createFolder(name, folderColor, editedFolderCategory);
         selectedFolder = folder.id;
     }
     else
     {
-        await updateFolder(editedFolder.id, { name: name, color: folderColor });
+        await updateFolder(editedFolder.id, { name: name, color: folderColor, category_id: editedFolderCategory });
     }
 
     await loadFolders();
+    if (editedFolder === null || (editedFolder.id === selectedFolder && (selectedCategory === null || categoryFromFolder)))
+    {
+        applyFolderCategory(selectedFolder);
+        showCategories();
+    }
     closeFolderSheet();
 }
 
@@ -437,6 +489,11 @@ async function removeFolder()
     }
 
     await loadFolders();
+    if (selectedFolder === null)
+    {
+        releaseFolderCategory();
+        showCategories();
+    }
     if (folders.length === 0)
     {
         sheetFromList = false;

@@ -88,29 +88,6 @@ setTimeout(showInfo, 300);
 //============================================================================
 //Входы
 
-//Форма слова по числу
-function wordForm(number, one, few, many)
-{
-    let lastTwo = number % 100;
-    let last = number % 10;
-    let word = many;
-
-    if (lastTwo < 11 || lastTwo > 14)
-    {
-        if (last === 1)
-        {
-            word = one;
-        }
-        else if (last >= 2 && last <= 4)
-        {
-            word = few;
-        }
-    }
-
-    return word;
-}
-
-
 //Сколько времени прошло
 function agoText(seconds)
 {

@@ -29,12 +29,19 @@ async function readTaskLevel(task)
 
 
 //Строка подзадачи
-function subtaskRow(task, isChild)
+function subtaskRow(task, isChild, parents)
 {
     let row = document.createElement("div");
     row.className = "row task-row";
     row.classList.toggle("task-done", task.is_done);
     row.classList.toggle("subtask-child", isChild);
+
+    let heat = taskHeat(task, parents);
+    if (heat !== null)
+    {
+        row.classList.add("task-heat");
+        row.style.setProperty("--heat", heat + "%");
+    }
 
     let check = document.createElement("button");
     check.type = "button";
@@ -51,7 +58,7 @@ function subtaskRow(task, isChild)
     open.className = "task-link subtask-open";
     open.addEventListener("click", function ()
     {
-        saveTask("/task.html?back=" + backName + "&id=" + encodeURIComponent(task.id) + "&trail=" + (trail + 1));
+        saveTask(cardUrl(task.id, path.concat(cardId)));
     });
 
     let title = document.createElement("span");
@@ -60,11 +67,26 @@ function subtaskRow(task, isChild)
     mark.className = "strike-mark";
     title.append(mark, task.title);
 
+    let text = document.createElement("span");
+    text.className = "subtask-text";
+    text.append(title);
+    if (task.deadline_date !== null && !task.is_done)
+    {
+        let line = document.createElement("span");
+        line.className = "meta-line";
+        line.append(metaPart("deadline", deadlineLabel(task)));
+        let meta = document.createElement("span");
+        meta.className = "task-meta";
+        meta.append(line);
+        text.append(meta);
+        row.classList.add("list-row");
+    }
+
     let arrow = document.createElement("span");
     arrow.className = "row-value";
     arrow.textContent = "›";
 
-    open.append(title, arrow);
+    open.append(text, arrow);
     row.append(check, open);
     return row;
 }
@@ -85,10 +107,15 @@ async function showSubtasks()
     }
 
     let rows = [];
+    let parents = [];
+    if (originalTask !== null)
+    {
+        parents = [originalTask, ...await parentsOf(originalTask)];
+    }
     let subtasks = await getSubtasks(taskId);
     for (let i of subtasks)
     {
-        let row = subtaskRow(i, false);
+        let row = subtaskRow(i, false, parents);
         row.classList.add("subtask-saved");
         rows.push(row);
 
@@ -97,7 +124,7 @@ async function showSubtasks()
             let children = await getSubtasks(i.id);
             for (let j of children)
             {
-                let childRow = subtaskRow(j, true);
+                let childRow = subtaskRow(j, true, [i, ...parents]);
                 childRow.classList.add("subtask-saved");
                 rows.push(childRow);
             }
@@ -156,7 +183,7 @@ function addSubtaskField()
     open.setAttribute("aria-label", "Открыть подзадачу");
     open.addEventListener("click", function ()
     {
-        saveTask("/task.html?back=" + backName + "&id=" + encodeURIComponent(row.dataset.id) + "&trail=" + (trail + 1));
+        saveTask(cardUrl(row.dataset.id, path.concat(cardId)));
     });
 
     row.append(check, field, open);
@@ -204,12 +231,13 @@ async function startSubtasks()
     if (taskLevel > 0)
     {
         document.getElementById("folder_section").hidden = true;
+        document.getElementById("category_section").hidden = true;
         document.getElementById("card_title").textContent = "Подзадача";
         let parentText = document.getElementById("card_parent");
-        parentText.textContent = "в задаче «" + parentTitle + "»";
+        parentText.textContent = "в задаче «" + parentTitle + "» ›";
         if (taskLevel === 2)
         {
-            parentText.textContent = "в подзадаче «" + parentTitle + "»";
+            parentText.textContent = "в подзадаче «" + parentTitle + "» ›";
         }
         parentText.hidden = parentTitle === "";
         document.getElementById("delete_button").textContent = "Удалить подзадачу";

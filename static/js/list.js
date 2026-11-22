@@ -1,11 +1,16 @@
 //============================================================================
 //Строки списков задач
 
-let monthShort = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 let allTasks = [];
 let listFolders = [];
 let expandedTasks = [];
 let listBack = "all";
+let toggledSections = [];
+let sectionsKey = "open_sections";
+let sectionsClosed = [];
+let chosenFolders = [];
+let filterKey = "chosen_folders";
+let checkIcon = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg>';
 
 
 
@@ -48,41 +53,6 @@ async function loadList()
 }
 
 
-//Дата коротко
-function shortDate(text)
-{
-    let parts = text.split("-");
-    let date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    let today = new Date();
-    today.setHours(0, 0, 0, 0);
-    let days = Math.round((date - today) / (24 * 60 * 60 * 1000));
-
-    let result = date.getDate() + " " + monthShort[date.getMonth()];
-    if (days === 0)
-    {
-        result = "сегодня";
-    }
-    else if (days === 1)
-    {
-        result = "завтра";
-    }
-    else if (date.getFullYear() !== today.getFullYear())
-    {
-        result = result + " " + date.getFullYear();
-    }
-    return result;
-}
-
-
-//Дата строкой из времени
-function dayString(time)
-{
-    let date = new Date(time);
-    let text = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
-    return text;
-}
-
-
 //Когда задача закрыта
 function doneTime(task)
 {
@@ -104,36 +74,7 @@ function deadlineKey(task)
 }
 
 
-//Дедлайн задачи текстом
-function deadlineText(task)
-{
-    let text = shortDate(task.deadline_date);
-    if (task.deadline_time !== null)
-    {
-        text = text + ", " + task.deadline_time;
-    }
-    return text;
-}
-
-
-//Дедлайн задачи со словом «до»
-function deadlineLabel(task)
-{
-    let day = shortDate(task.deadline_date);
-    if (day !== "сегодня" && day !== "завтра")
-    {
-        return "до " + deadlineText(task);
-    }
-
-    if (task.deadline_time !== null)
-    {
-        day = day + " до " + task.deadline_time;
-    }
-    return day;
-}
-
-
-//Сравнение дедлайнов, без дедлайна ниже
+//Сравнение дедлайнов
 function compareKeys(a, b)
 {
     if (a === b)
@@ -231,6 +172,36 @@ function taskMeta(task, level)
 {
     let parts = [];
 
+    if (level === 0 && task.parent_id !== null)
+    {
+        let parent = allTasks.find(function (item)
+        {
+            return item.id === task.parent_id;
+        });
+        if (parent !== undefined)
+        {
+            parts.push(metaPart("parent", "в задаче «" + parent.title + "»"));
+        }
+    }
+
+    if (!task.is_done && task.date !== null && task.date >= todayString() && listBack !== "today")
+    {
+        parts.push(metaPart("date", "на " + shortDate(task.date)));
+    }
+
+    if (!task.is_done && task.date !== null && task.date < todayString())
+    {
+        let day = shortDate(task.date);
+        if (day === "вчера")
+        {
+            parts.push(metaPart("date", "была вчера"));
+        }
+        else
+        {
+            parts.push(metaPart("date", "была на " + day));
+        }
+    }
+
     let children = childrenOf(task.id);
     if (children.length > 0)
     {
@@ -238,27 +209,37 @@ function taskMeta(task, level)
         {
             return child.is_done;
         });
-        parts.push(done.length + " из " + children.length);
+        parts.push(metaPart("count", done.length + " из " + children.length));
+    }
+
+    let items = checklistItems(task);
+    if (items.length > 0)
+    {
+        let checked = items.filter(function (item)
+        {
+            return item.done;
+        });
+        parts.push(metaPart("list", checked.length + " из " + items.length));
     }
 
     let own = deadlineKey(task);
     let child = nearestChild(task);
     if (own !== null && child !== null && deadlineKey(child) < own)
     {
-        parts.push(shortDate(child.deadline_date) + " → " + deadlineText(task));
+        parts.push(metaPart("deadline", shortDate(child.deadline_date) + " → " + deadlineText(task)));
     }
     else if (own !== null)
     {
-        parts.push(deadlineLabel(task));
+        parts.push(metaPart("deadline", deadlineLabel(task)));
     }
     else if (child !== null)
     {
-        parts.push(deadlineLabel(child));
+        parts.push(metaPart("deadline", deadlineLabel(child)));
     }
 
-    if (level === 0 && task.is_done)
+    if (level === 0 && task.is_done && listBack !== "today")
     {
-        parts.push("закрыта " + shortDate(dayString(doneTime(task))));
+        parts.push(metaPart("done", "закрыта " + shortDate(dayString(doneTime(task)))));
     }
 
     let line = document.createElement("span");
@@ -276,13 +257,7 @@ function taskMeta(task, level)
         }
     }
 
-    if (parts.length > 0)
-    {
-        let status = document.createElement("span");
-        status.className = "meta-status";
-        status.textContent = parts.join(" · ");
-        line.append(status);
-    }
+    line.append(...parts);
 
     let meta = document.createElement("span");
     meta.className = "task-meta";
@@ -291,6 +266,48 @@ function taskMeta(task, level)
         meta.append(line);
     }
     return meta;
+}
+
+
+//Задачи выше в списке
+function listParents(task)
+{
+    let parents = [];
+    let parent = task;
+    while (parent.parent_id !== null)
+    {
+        parent = allTasks.find(function (item)
+        {
+            return item.id === parent.parent_id;
+        });
+        if (parent === undefined)
+        {
+            break;
+        }
+        parents.push(parent);
+    }
+    return parents;
+}
+
+
+//Насколько горит строка
+function rowHeat(task)
+{
+    if (task.is_done)
+    {
+        return null;
+    }
+
+    let heat = taskHeat(task, listParents(task));
+    for (let i of childrenOf(task.id))
+    {
+        let childHeat = rowHeat(i);
+        if (childHeat !== null && (heat === null || childHeat > heat))
+        {
+            heat = childHeat;
+        }
+    }
+    return heat;
 }
 
 
@@ -307,7 +324,15 @@ function taskRows(task, level)
 {
     let row = document.createElement("div");
     row.className = "row task-row list-row task-level-" + level;
+    row.dataset.id = task.id;
     row.classList.toggle("task-done", task.is_done);
+
+    let heat = rowHeat(task);
+    if (heat !== null)
+    {
+        row.classList.add("task-heat");
+        row.style.setProperty("--heat", heat + "%");
+    }
 
     let check = document.createElement("button");
     check.type = "button";
@@ -336,6 +361,24 @@ function taskRows(task, level)
         link.append(meta);
     }
     row.append(check, link);
+
+    if (listBack === "today" && level === 0 && task.date === todayString() && task.time_start !== null)
+    {
+        let time = document.createElement("span");
+        time.className = "time-column";
+        let start = document.createElement("span");
+        start.className = "time-start";
+        start.textContent = task.time_start;
+        time.append(start);
+        if (task.time_end !== null)
+        {
+            let end = document.createElement("span");
+            end.className = "time-end";
+            end.textContent = "до " + task.time_end;
+            time.append(end);
+        }
+        row.insertBefore(time, link);
+    }
 
     let rows = [row];
     let children = childrenOf(task.id);
@@ -385,6 +428,254 @@ function toggleExpanded(id)
 
     writeSaved("expanded_tasks", expandedTasks);
     showList();
+}
+
+
+
+//============================================================================
+//Разделы
+
+//Раскрытие раздела
+function toggleSection(name)
+{
+    if (toggledSections.includes(name))
+    {
+        toggledSections = toggledSections.filter(function (item)
+        {
+            return item !== name;
+        });
+    }
+    else
+    {
+        toggledSections.push(name);
+    }
+
+    writeSaved(sectionsKey, toggledSections);
+    showList();
+}
+
+
+//Раздел списка
+function taskSection(name, title, tasks, footer)
+{
+    let section = document.createElement("div");
+    if (tasks.length === 0 && footer === null)
+    {
+        return section;
+    }
+
+    let isOpen = title === "" || toggledSections.includes(name) === sectionsClosed.includes(name);
+    if (title !== "")
+    {
+        let header = document.createElement("button");
+        header.type = "button";
+        header.className = "section-toggle";
+        header.classList.toggle("expand-open", isOpen);
+        header.setAttribute("aria-expanded", String(isOpen));
+
+        let nameText = document.createElement("span");
+        nameText.className = "section-name";
+        nameText.textContent = title;
+
+        let count = document.createElement("span");
+        count.className = "section-count";
+        if (tasks.length > 0)
+        {
+            count.textContent = tasks.length;
+        }
+
+        header.append(nameText, count);
+        header.insertAdjacentHTML("beforeend", expandArrow());
+        header.addEventListener("click", function ()
+        {
+            toggleSection(name);
+        });
+        section.append(header);
+    }
+
+    if (isOpen)
+    {
+        let list = document.createElement("div");
+        list.className = "list";
+        for (let i of tasks)
+        {
+            list.append(...taskRows(i, 0));
+        }
+        if (footer !== null)
+        {
+            list.append(footer);
+        }
+        section.append(list);
+    }
+
+    return section;
+}
+
+
+
+//============================================================================
+//Фильтр по папкам
+
+//Подходит ли задача под фильтр
+function folderFits(task)
+{
+    return chosenFolders.length === 0 || chosenFolders.includes(task.folder_id || "none");
+}
+
+
+//Кнопка фильтра
+function showFolderButton()
+{
+    let button = document.getElementById("folder_filter");
+    chosenFolders = chosenFolders.filter(function (id)
+    {
+        return id === "none" || listFolders.some(function (folder)
+        {
+            return folder.id === id;
+        });
+    });
+
+    button.replaceChildren();
+    button.classList.toggle("chip-selected", chosenFolders.length > 0);
+    let names = [];
+    for (let i of listFolders)
+    {
+        if (chosenFolders.includes(i.id))
+        {
+            if (names.length < 3)
+            {
+                let dot = document.createElement("span");
+                dot.className = "folder-dot";
+                dot.style.background = i.color;
+                button.append(dot);
+            }
+            names.push(i.name);
+        }
+    }
+    if (chosenFolders.includes("none"))
+    {
+        names.push("Без папки");
+    }
+
+    let text = document.createElement("span");
+    text.className = "folder-pick-text";
+    text.textContent = names.join(", ") || "Все папки";
+    if (names.length > 2)
+    {
+        text.textContent = names.length + " " + wordForm(names.length, "папка", "папки", "папок");
+    }
+    button.append(text);
+    button.insertAdjacentHTML("beforeend", expandArrow());
+}
+
+
+//Список папок в окне фильтра
+function showFilterList()
+{
+    let list = document.getElementById("filter_list");
+    list.replaceChildren();
+
+    let options = listFolders.map(function (folder)
+    {
+        return { id: folder.id, label: folderLabel(folder) };
+    });
+    let none = document.createElement("span");
+    none.className = "folder-name";
+    none.textContent = "Без папки";
+    options.push({ id: "none", label: none });
+
+    for (let i of options)
+    {
+        let row = document.createElement("button");
+        row.type = "button";
+        row.className = "row row-button filter-row";
+        row.setAttribute("aria-pressed", String(chosenFolders.includes(i.id)));
+
+        let mark = document.createElement("span");
+        mark.className = "filter-check";
+        if (chosenFolders.includes(i.id))
+        {
+            mark.innerHTML = checkIcon;
+        }
+
+        row.append(i.label, mark);
+        row.addEventListener("click", function ()
+        {
+            chooseFilterFolder(i.id);
+        });
+        list.append(row);
+    }
+}
+
+
+//Выбор папки в фильтре
+function chooseFilterFolder(id)
+{
+    if (chosenFolders.includes(id))
+    {
+        chosenFolders = chosenFolders.filter(function (item)
+        {
+            return item !== id;
+        });
+    }
+    else
+    {
+        chosenFolders.push(id);
+    }
+
+    writeSaved(filterKey, chosenFolders);
+    showFilterList();
+    showList();
+}
+
+
+//Сброс фильтра
+function resetFilter()
+{
+    chosenFolders = [];
+    writeSaved(filterKey, chosenFolders);
+    showFilterList();
+    showList();
+}
+
+
+//Открытие и закрытие окна фильтра
+function toggleFilterSheet(isOpen)
+{
+    if (isOpen)
+    {
+        showFilterList();
+    }
+    document.getElementById("filter_sheet").hidden = !isOpen;
+}
+
+
+//Запуск фильтра
+function startFolderFilter()
+{
+    document.getElementById("folder_filter").addEventListener("click", function ()
+    {
+        toggleFilterSheet(true);
+    });
+    document.getElementById("filter_done").addEventListener("click", function ()
+    {
+        toggleFilterSheet(false);
+    });
+    document.getElementById("filter_reset").addEventListener("click", resetFilter);
+    document.getElementById("filter_sheet").addEventListener("click", function (event)
+    {
+        if (event.target.id === "filter_sheet")
+        {
+            toggleFilterSheet(false);
+        }
+    });
+    document.addEventListener("keydown", function (event)
+    {
+        if (event.key === "Escape")
+        {
+            toggleFilterSheet(false);
+        }
+    });
 }
 
 

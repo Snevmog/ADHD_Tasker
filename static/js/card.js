@@ -6,13 +6,19 @@ let backPage = "/all.html";
 let backName = "all";
 let taskId = null;
 let originalTask = null;
-let deadlineTime = null;
-let timeValid = true;
+let timeFields = { start: "field_start", end: "field_end", deadline: "field_deadline_time" };
+let timeErrors = { start: "start_error", end: "end_error", deadline: "time_error" };
+let times = { start: null, end: null, deadline: null };
+let timesValid = { start: true, end: true, deadline: true };
 let estimate = null;
 let estimateValid = true;
+let remindDays = null;
+let remindValid = true;
 let startState = "";
 let startFolder = null;
-let trail = 0;
+let startCategory = null;
+let path = [];
+let cardId = null;
 let parentLimits = [];
 let childLimits = [];
 
@@ -33,12 +39,15 @@ function readBackPage()
 }
 
 
-//Сегодняшняя дата строкой
-function todayString()
+//Адрес карточки с путём возврата
+function cardUrl(id, ids)
 {
-    let date = new Date();
-    let text = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
-    return text;
+    let url = "/task.html?back=" + backName + "&id=" + encodeURIComponent(id);
+    if (ids.length > 0)
+    {
+        url = url + "&path=" + ids.map(encodeURIComponent).join(",");
+    }
+    return url;
 }
 
 
@@ -51,30 +60,31 @@ function dateFromString(text)
 }
 
 
-//Подписи дат и времени
+//Дата в сером поле
+function showDateText(id, value)
+{
+    let text = document.getElementById(id);
+    text.textContent = "–";
+    if (value !== "")
+    {
+        text.textContent = shortDate(value);
+    }
+    text.classList.toggle("value-empty", value === "");
+}
+
+
+//Подписи дат и строки времени
 function showPickerTexts()
 {
     let dateValue = document.getElementById("field_date").value;
     let deadlineValue = document.getElementById("field_deadline_date").value;
 
-    document.getElementById("date_text").textContent = "–";
-    if (dateValue !== "")
-    {
-        document.getElementById("date_text").textContent = dateText(dateFromString(dateValue));
-    }
-
-    document.getElementById("deadline_text").textContent = "–";
+    showDateText("date_text", dateValue);
+    showDateText("deadline_text", deadlineValue);
+    document.getElementById("start_row").hidden = dateValue === "";
+    document.getElementById("end_row").hidden = dateValue === "" || times.start === null;
     document.getElementById("deadline_time_row").hidden = deadlineValue === "";
-    document.getElementById("time_chips").hidden = deadlineValue === "";
-    if (deadlineValue !== "")
-    {
-        document.getElementById("deadline_text").textContent = dateText(dateFromString(deadlineValue));
-    }
-
-    for (let i of document.querySelectorAll("#time_chips [data-time]"))
-    {
-        i.classList.toggle("chip-selected", i.dataset.time === deadlineTime);
-    }
+    document.getElementById("remind_row").hidden = deadlineValue === "";
 
     let error = deadlineError();
     document.getElementById("deadline_error").textContent = error;
@@ -112,7 +122,7 @@ function isLater(first, second)
 //Проверка дедлайна по задаче и подзадачам
 function deadlineError()
 {
-    let own = { deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: deadlineTime };
+    let own = { deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline };
     if (own.deadline_date === null)
     {
         return "";
@@ -185,78 +195,92 @@ function showMessage(text)
 }
 
 
-//Ввод времени дедлайна
-function readTimeField()
+//Время из текста
+function parseTime(text)
 {
-    let text = document.getElementById("field_deadline_time").value.trim();
-    let parts = text.match(/^(\d{1,2})(?:[:.,\s]?(\d{2}))?$/);
-
-    deadlineTime = null;
-    timeValid = text === "";
-    if (parts !== null)
+    let parts = text.trim().match(/^(\d{1,2})(?:[:.,\s]?(\d{2})|[:.,\s])?$/);
+    if (parts === null)
     {
-        let hours = Number(parts[1]);
-        let minutes = Number(parts[2] || 0);
-        if (hours < 24 && minutes < 60)
-        {
-            deadlineTime = String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0");
-            timeValid = true;
-        }
+        return null;
     }
 
-    document.getElementById("time_error").hidden = true;
+    let hours = Number(parts[1]);
+    let minutes = Number(parts[2] || 0);
+    if (hours > 23 || minutes > 59)
+    {
+        return null;
+    }
+    return String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0");
+}
+
+
+//Ввод времени
+function readTimeField(name, event)
+{
+    let field = document.getElementById(timeFields[name]);
+    if (event.inputType === "insertText" && /^\d{2}$/.test(field.value))
+    {
+        field.value = field.value + ":";
+    }
+    field.value = field.value.replace(/^(\d{2}):[:.,\s]/, "$1:");
+
+    let text = field.value.trim();
+    times[name] = parseTime(text);
+    timesValid[name] = text === "" || times[name] !== null;
+
+    document.getElementById(timeErrors[name]).hidden = true;
     showPickerTexts();
+}
+
+
+//Ошибка в поле времени
+function timeError(name)
+{
+    if (!timesValid[name])
+    {
+        return "Укажите время, например 14:30";
+    }
+    if (name === "end" && times.start !== null && times.end !== null && times.end <= times.start)
+    {
+        return "Конец должен быть позже начала";
+    }
+    return "";
+}
+
+
+//Показ ошибки времени
+function showTimeError(name)
+{
+    let error = document.getElementById(timeErrors[name]);
+    error.textContent = timeError(name);
+    error.hidden = error.textContent === "";
 }
 
 
 //Проверка времени после ввода
-function checkTimeField()
+function checkTimeField(name)
 {
-    if (timeValid)
+    if (timesValid[name])
     {
-        document.getElementById("field_deadline_time").value = deadlineTime || "";
-    }
-    document.getElementById("time_error").hidden = timeValid;
-}
-
-
-//Выбор готового времени
-function chooseTime(time)
-{
-    if (deadlineTime === time)
-    {
-        deadlineTime = null;
-    }
-    else
-    {
-        deadlineTime = time;
+        document.getElementById(timeFields[name]).value = times[name] || "";
     }
 
-    timeValid = true;
-    document.getElementById("field_deadline_time").value = deadlineTime || "";
-    document.getElementById("time_error").hidden = true;
-    showPickerTexts();
+    showTimeError(name);
+    if (name === "start" && times.end !== null)
+    {
+        showTimeError("end");
+    }
 }
 
 
 //Нужно времени
-function showEstimate(updateField)
+function showEstimate()
 {
     let field = document.getElementById("field_estimate");
-    if (updateField)
+    field.value = "";
+    if (estimate !== null)
     {
-        field.value = "";
-        if (estimate !== null)
-        {
-            field.value = String(estimate).replace(".", ",");
-        }
-    }
-
-    document.getElementById("estimate_unit").hidden = estimate === null;
-
-    for (let i of document.querySelectorAll("#estimate_chips [data-hours]"))
-    {
-        i.classList.toggle("chip-selected", Number(i.dataset.hours) === estimate);
+        field.value = String(estimate).replace(".", ",") + " ч";
     }
 }
 
@@ -264,7 +288,7 @@ function showEstimate(updateField)
 //Ввод часов цифрами
 function readEstimateField()
 {
-    let text = document.getElementById("field_estimate").value.replace(",", ".").trim();
+    let text = document.getElementById("field_estimate").value.replace("ч", "").replace(",", ".").trim();
     let hours = Number(text);
 
     estimate = null;
@@ -276,7 +300,7 @@ function readEstimateField()
     }
 
     document.getElementById("estimate_error").hidden = true;
-    showEstimate(false);
+    document.getElementById("field_remind").placeholder = autoRemindDays(estimate) + " дн.";
 }
 
 
@@ -285,36 +309,63 @@ function checkEstimateField()
 {
     if (estimateValid)
     {
-        showEstimate(true);
+        showEstimate();
     }
     document.getElementById("estimate_error").hidden = estimateValid;
 }
 
 
-//Выбор готовых часов
-function chooseEstimate(hours)
+//Напоминать за
+function showRemind()
 {
-    if (estimate === hours)
+    let field = document.getElementById("field_remind");
+    field.value = "";
+    if (remindDays !== null)
     {
-        estimate = null;
+        field.value = remindDays + " дн.";
     }
-    else
-    {
-        estimate = hours;
-    }
-
-    estimateValid = true;
-    document.getElementById("estimate_error").hidden = true;
-    showEstimate(true);
+    field.placeholder = autoRemindDays(estimate) + " дн.";
 }
 
 
-//Высота описания
-function fitDescription()
+//Ввод дней
+function readRemindField()
 {
-    let field = document.getElementById("field_description");
-    field.style.height = "auto";
-    field.style.height = field.scrollHeight + "px";
+    let text = document.getElementById("field_remind").value.replace("дн.", "").replace("дн", "").trim();
+    let days = Number(text);
+
+    remindDays = null;
+    remindValid = text === "";
+    if (text !== "" && Number.isInteger(days) && days >= 0 && days <= 365)
+    {
+        remindDays = days;
+        remindValid = true;
+    }
+
+    document.getElementById("remind_error").hidden = true;
+}
+
+
+//Проверка дней после ввода
+function checkRemindField()
+{
+    if (remindValid)
+    {
+        showRemind();
+    }
+    document.getElementById("remind_error").hidden = remindValid;
+}
+
+
+//Высота названия и описания
+function fitTextFields()
+{
+    for (let i of ["field_title", "field_description"])
+    {
+        let field = document.getElementById(i);
+        field.style.height = "auto";
+        field.style.height = field.scrollHeight + "px";
+    }
 }
 
 
@@ -331,11 +382,20 @@ function openPicker(input)
 //Значения полей
 function readFields()
 {
-    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), folder_id: selectedFolder, date: document.getElementById("field_date").value || null, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: deadlineTime, estimate: estimate, is_important: document.getElementById("field_important").checked, is_quick: document.getElementById("field_quick").checked };
+    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), checklist: checklistValue(), folder_id: selectedFolder, category_id: selectedCategory, date: document.getElementById("field_date").value || null, time_start: times.start, time_end: times.end, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline, remind_days: remindDays, estimate: estimate };
 
+    if (fields.date === null)
+    {
+        fields.time_start = null;
+    }
+    if (fields.time_start === null)
+    {
+        fields.time_end = null;
+    }
     if (fields.deadline_date === null)
     {
         fields.deadline_time = null;
+        fields.remind_days = null;
     }
 
     return fields;
@@ -349,16 +409,24 @@ function fillFields(task)
     document.getElementById("field_description").value = task.description;
     document.getElementById("field_date").value = task.date || "";
     document.getElementById("field_deadline_date").value = task.deadline_date || "";
-    document.getElementById("field_deadline_time").value = task.deadline_time || "";
-    deadlineTime = task.deadline_time;
+    times = { start: task.time_start || null, end: task.time_end || null, deadline: task.deadline_time };
+    for (let i in timeFields)
+    {
+        document.getElementById(timeFields[i]).value = times[i] || "";
+    }
     selectedFolder = task.folder_id;
-    document.getElementById("field_important").checked = task.is_important;
-    document.getElementById("field_quick").checked = task.is_quick;
+    selectedCategory = task.category_id || null;
     estimate = task.estimate;
+    remindDays = task.remind_days;
+    if (remindDays === undefined)
+    {
+        remindDays = null;
+    }
 
     showPickerTexts();
-    showEstimate(true);
-    fitDescription();
+    showEstimate();
+    showRemind();
+    fitTextFields();
 }
 
 
@@ -367,20 +435,29 @@ function fieldsState()
 {
     let fields = readFields();
     delete fields.folder_id;
-    let state = JSON.stringify(fields) + newSubtaskTitles().join("\n") + document.getElementById("field_deadline_time").value + document.getElementById("field_estimate").value;
+    delete fields.category_id;
+    delete fields.checklist;
+    let state = JSON.stringify(fields) + checklistState() + newSubtaskTitles().join("\n") + document.getElementById("field_start").value + document.getElementById("field_end").value + document.getElementById("field_deadline_time").value + document.getElementById("field_estimate").value + document.getElementById("field_remind").value;
     return state;
 }
 
 
-//Выход без сохранения
-async function cancelCard(event)
+//Есть ли несохранённые правки
+function cardChanged()
 {
-    let changed = fieldsState() !== startState || selectedFolder !== startFolder;
-    if (!changed)
+    let changed = fieldsState() !== startState || selectedFolder !== startFolder || selectedCategory !== startCategory;
+    return changed;
+}
+
+
+//Выход без сохранения
+async function cancelCard(event, target)
+{
+    if (!cardChanged())
     {
         if (event.type === "keydown")
         {
-            location.replace(backPage);
+            location.replace(target);
         }
         return;
     }
@@ -388,7 +465,7 @@ async function cancelCard(event)
     event.preventDefault();
     if (await askConfirm("Выйти без сохранения?", "Выйти"))
     {
-        location.replace(backPage);
+        location.replace(target);
     }
 }
 
@@ -404,17 +481,28 @@ async function saveTask(nextPage)
         return;
     }
 
-    if (fields.deadline_date !== null && !timeValid)
+    for (let i in timeFields)
     {
-        document.getElementById("time_error").hidden = false;
-        document.getElementById("field_deadline_time").focus();
-        return;
+        let field = document.getElementById(timeFields[i]);
+        if (!field.closest(".row").hidden && timeError(i) !== "")
+        {
+            showTimeError(i);
+            field.focus();
+            return;
+        }
     }
 
     if (!estimateValid)
     {
         document.getElementById("estimate_error").hidden = false;
         document.getElementById("field_estimate").focus();
+        return;
+    }
+
+    if (fields.deadline_date !== null && !remindValid)
+    {
+        document.getElementById("remind_error").hidden = false;
+        document.getElementById("field_remind").focus();
         return;
     }
 
@@ -430,7 +518,7 @@ async function saveTask(nextPage)
         let parentId = taskId;
         if (originalTask === null)
         {
-            let task = await createTask(fields);
+            let task = await createTask(fields, cardId);
             parentId = task.id;
         }
         else
@@ -438,7 +526,16 @@ async function saveTask(nextPage)
             let changes = {};
             for (let i in fields)
             {
-                if (fields[i] !== originalTask[i])
+                let oldValue = originalTask[i];
+                if (oldValue === undefined)
+                {
+                    oldValue = null;
+                }
+                if (i === "checklist" && oldValue === null)
+                {
+                    oldValue = "";
+                }
+                if (fields[i] !== oldValue)
                 {
                     changes[i] = fields[i];
                 }
@@ -459,6 +556,28 @@ async function saveTask(nextPage)
     }
 
     location.replace(nextPage);
+}
+
+
+//Переход к задаче из подзадачи
+async function openParent(event)
+{
+    if (!cardChanged())
+    {
+        return;
+    }
+
+    event.preventDefault();
+    let target = document.getElementById("card_parent").href;
+    let answer = await askConfirm("Сохранить изменения?", "Не сохранять", "Сохранить");
+    if (answer === "save")
+    {
+        saveTask(target);
+    }
+    else if (answer === true)
+    {
+        location.replace(target);
+    }
 }
 
 
@@ -493,7 +612,13 @@ async function startCard()
 
     let params = new URLSearchParams(location.search);
     taskId = params.get("id");
-    trail = Number(params.get("trail")) || 0;
+    cardId = taskId || newId();
+    if (params.get("path"))
+    {
+        path = params.get("path").split(",");
+        backPage = cardUrl(path[path.length - 1], path.slice(0, -1));
+        document.getElementById("cancel_link").href = backPage;
+    }
 
     if (taskId !== null)
     {
@@ -502,16 +627,6 @@ async function startCard()
         {
             location.replace(backPage);
             return;
-        }
-
-        if (originalTask.parent_id !== null && trail > 0)
-        {
-            backPage = "/task.html?back=" + backName + "&id=" + encodeURIComponent(originalTask.parent_id);
-            if (trail > 1)
-            {
-                backPage = backPage + "&trail=" + (trail - 1);
-            }
-            document.getElementById("cancel_link").href = backPage;
         }
 
         await loadDeadlineLimits();
@@ -526,13 +641,27 @@ async function startCard()
         }
 
         showPickerTexts();
-        showEstimate(true);
+        showEstimate();
+        showRemind();
         document.getElementById("field_title").focus();
     }
 
     await startFolders();
+    await startCategories();
     await startSubtasks();
+    startChecklist();
+    if (originalTask !== null && originalTask.parent_id !== null)
+    {
+        let parentLink = document.getElementById("card_parent");
+        parentLink.href = cardUrl(originalTask.parent_id, path.concat(cardId));
+        if (path[path.length - 1] === originalTask.parent_id)
+        {
+            parentLink.href = backPage;
+        }
+        parentLink.addEventListener("click", openParent);
+    }
     startFolder = selectedFolder;
+    startCategory = selectedCategory;
     startState = fieldsState();
 
     for (let i of document.querySelectorAll(".hidden-picker"))
@@ -545,37 +674,53 @@ async function startCard()
         i.addEventListener("change", showPickerTexts);
     }
 
-    for (let i of document.querySelectorAll("#time_chips [data-time]"))
+    for (let i in timeFields)
     {
-        i.addEventListener("click", function ()
+        let field = document.getElementById(timeFields[i]);
+        field.addEventListener("input", function (event)
         {
-            chooseTime(i.dataset.time);
+            readTimeField(i, event);
+        });
+        field.addEventListener("blur", function ()
+        {
+            checkTimeField(i);
         });
     }
 
-    for (let i of document.querySelectorAll("#estimate_chips [data-hours]"))
+    document.getElementById("field_estimate").addEventListener("focus", function ()
     {
-        i.addEventListener("click", function ()
-        {
-            chooseEstimate(Number(i.dataset.hours));
-        });
-    }
-
-    document.getElementById("field_deadline_time").addEventListener("input", readTimeField);
-    document.getElementById("field_deadline_time").addEventListener("blur", checkTimeField);
+        let field = document.getElementById("field_estimate");
+        field.value = field.value.replace(/\s*ч$/, "");
+    });
     document.getElementById("field_estimate").addEventListener("input", readEstimateField);
+    document.getElementById("field_remind").addEventListener("focus", function ()
+    {
+        let field = document.getElementById("field_remind");
+        field.value = field.value.replace(/\s*дн\.?$/, "");
+    });
+    document.getElementById("field_remind").addEventListener("input", readRemindField);
+    document.getElementById("field_remind").addEventListener("blur", checkRemindField);
     document.getElementById("field_estimate").addEventListener("blur", checkEstimateField);
     document.getElementById("field_title").addEventListener("input", function ()
     {
+        let field = document.getElementById("field_title");
+        if (field.value.includes("\n"))
+        {
+            field.value = field.value.replace(/\n/g, " ");
+        }
         showMessage("");
+        fitTextFields();
     });
 
-    document.getElementById("field_description").addEventListener("input", fitDescription);
+    document.getElementById("field_description").addEventListener("input", fitTextFields);
     document.getElementById("done_button").addEventListener("click", function ()
     {
         saveTask(backPage);
     });
-    document.getElementById("cancel_link").addEventListener("click", cancelCard);
+    document.getElementById("cancel_link").addEventListener("click", function (event)
+    {
+        cancelCard(event, backPage);
+    });
     document.getElementById("field_title").addEventListener("keydown", function (event)
     {
         if (event.key === "Enter")
@@ -591,13 +736,17 @@ async function startCard()
             return;
         }
 
-        if (document.getElementById("folder_sheet").hidden)
+        if (!document.getElementById("category_sheet").hidden)
         {
-            cancelCard(event);
+            closeCategorySheet();
+        }
+        else if (!document.getElementById("folder_sheet").hidden)
+        {
+            closeFolderSheet();
         }
         else
         {
-            closeFolderSheet();
+            cancelCard(event, backPage);
         }
     });
     document.getElementById("delete_button").addEventListener("click", removeTask);
