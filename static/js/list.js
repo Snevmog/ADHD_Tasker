@@ -168,6 +168,20 @@ function folderLabel(folder)
 }
 
 
+//Дни занятости текстом
+function busyDays(task)
+{
+    let first = task.date.split("-");
+    let last = task.busy_until.split("-");
+    let text = Number(first[2]) + "–" + Number(last[2]) + " " + monthShort[Number(last[1]) - 1];
+    if (first[1] !== last[1])
+    {
+        text = Number(first[2]) + " " + monthShort[Number(first[1]) - 1] + " – " + Number(last[2]) + " " + monthShort[Number(last[1]) - 1];
+    }
+    return text;
+}
+
+
 //Вторая строка задачи
 function taskMeta(task, level)
 {
@@ -185,12 +199,21 @@ function taskMeta(task, level)
         }
     }
 
-    if (!task.is_done && task.date !== null && task.date >= todayString() && listBack !== "today" && task.date !== shownDay)
+    let manyDays = busyAllDay(task) && task.busy_until !== null && task.busy_until !== undefined && task.busy_until > task.date;
+    if (manyDays)
+    {
+        parts.push(metaPart("date", busyDays(task)));
+    }
+    else if (busyAllDay(task) && task.date === shownDay)
+    {
+        parts.push(metaPart("date", "весь день"));
+    }
+    else if (!task.is_done && task.date !== null && task.date >= todayString() && listBack !== "today" && task.date !== shownDay)
     {
         parts.push(metaPart("date", "на " + shortDate(task.date)));
     }
 
-    if (!task.is_done && task.date !== null && task.date < todayString())
+    if (!task.is_done && task.date !== null && task.date < todayString() && !manyDays)
     {
         let day = shortDate(task.date);
         if (day === "вчера")
@@ -336,6 +359,7 @@ function taskRows(task, level)
     row.className = "row task-row list-row task-level-" + level;
     row.dataset.id = task.id;
     row.classList.toggle("task-done", task.is_done);
+    row.classList.toggle("busy-row", task.is_busy === true && !task.is_done);
 
     let heat = rowHeat(task);
     if (heat !== null)

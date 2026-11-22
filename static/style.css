@@ -838,17 +838,18 @@ body
 
 .cal-day
 {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    height: 44px;
+    height: 56px;
     border: none;
     border-radius: 10px;
     background: transparent;
     color: var(--ink);
     font: inherit;
     font-size: 15px;
-    padding: 4px 0 0 0;
+    padding: 2px 0 0 0;
     cursor: pointer;
 }
 
@@ -857,9 +858,70 @@ body
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
+}
+
+.cal-num
+{
+    position: relative;
+    z-index: 1;
+}
+
+.cal-cap
+{
+    position: absolute;
+    top: 2px;
+    left: 0;
+    right: 0;
+    height: 30px;
+    background: var(--line);
+}
+
+.cal-cap.cap-start
+{
+    left: calc(50% - 15px);
+    border-radius: 15px 0 0 15px;
+}
+
+.cal-cap.cap-end
+{
+    right: calc(50% - 15px);
+    border-radius: 0 15px 15px 0;
+}
+
+.cal-cap.cap-start.cap-end
+{
+    border-radius: 15px;
+}
+
+.cal-run
+{
+    position: absolute;
+    top: 35px;
+    left: 4px;
+    z-index: 1;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cal-busy .cal-dots
+{
+    position: absolute;
+    z-index: 2;
+    top: 4px;
+    left: calc(50% + 17px);
+    flex-direction: column;
+    gap: 2px;
+    height: auto;
+    margin: 0;
 }
 
 .cal-other
@@ -947,6 +1009,65 @@ body
     background: var(--ink);
     color: var(--bg);
     font-weight: 600;
+}
+
+.busy-row:not(.task-heat)
+{
+    background: var(--block);
+}
+
+.busy-row .task-title
+{
+    color: var(--muted);
+}
+
+.label-field
+{
+    width: 150px;
+}
+
+.switch-row
+{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.switch
+{
+    position: relative;
+    flex-shrink: 0;
+    width: 44px;
+    height: 26px;
+    border: none;
+    border-radius: 13px;
+    background: var(--line);
+    padding: 0;
+    cursor: pointer;
+}
+
+.switch::after
+{
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transition: left 0.15s;
+}
+
+.switch[aria-pressed="true"]
+{
+    background: var(--accent);
+}
+
+.switch[aria-pressed="true"]::after
+{
+    left: 21px;
 }
 
 .done-toggle

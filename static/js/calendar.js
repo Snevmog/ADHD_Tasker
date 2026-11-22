@@ -116,6 +116,21 @@ function dayButton(date)
     number.className = "cal-num";
     number.textContent = date.getDate();
 
+    let busy = allTasks.filter(function (task)
+    {
+        return busyOn(task, key);
+    });
+    button.classList.toggle("cal-busy", busy.length > 0);
+    button.append(number);
+    let marked = busy.find(function (task)
+    {
+        return task.busy_label;
+    });
+    if (marked !== undefined)
+    {
+        button.dataset.label = marked.busy_label;
+    }
+
     let dots = document.createElement("span");
     dots.className = "cal-dots";
     for (let i of deadlinesOf(key).slice(0, 3))
@@ -126,7 +141,7 @@ function dayButton(date)
         dots.append(dot);
     }
 
-    button.append(number, dots);
+    button.append(dots);
     button.addEventListener("click", function ()
     {
         chooseDay(key);
@@ -164,7 +179,55 @@ function showMonth()
         grid.append(dayButton(date));
     }
 
+    showBusyLabels();
     showTodayLink();
+}
+
+
+//Подписи занятых дней
+function showBusyLabels()
+{
+    let cells = [...document.querySelectorAll("#month_grid .cal-day")];
+    for (let i = 0; i < cells.length; i++)
+    {
+        if (!cells[i].classList.contains("cal-busy"))
+        {
+            continue;
+        }
+
+        let startsRun = i % 7 === 0 || !cells[i - 1].classList.contains("cal-busy");
+        let endsRun = i % 7 === 6 || i + 1 >= cells.length || !cells[i + 1].classList.contains("cal-busy");
+        let cap = document.createElement("span");
+        cap.className = "cal-cap";
+        cap.classList.toggle("cap-start", startsRun);
+        cap.classList.toggle("cap-end", endsRun);
+        cells[i].prepend(cap);
+        if (!startsRun)
+        {
+            continue;
+        }
+
+        let length = 1;
+        while (i + length < cells.length && (i + length) % 7 !== 0 && cells[i + length].classList.contains("cal-busy"))
+        {
+            length = length + 1;
+        }
+        let label = "";
+        for (let j = i; j < i + length && label === ""; j++)
+        {
+            label = cells[j].dataset.label || "";
+        }
+        if (label === "")
+        {
+            continue;
+        }
+
+        let run = document.createElement("span");
+        run.className = "cal-run";
+        run.style.width = "calc(" + length * 100 + "% - 8px)";
+        run.textContent = label;
+        cells[i].append(run);
+    }
 }
 
 
@@ -224,6 +287,10 @@ function compareDayPlan(a, b)
     {
         return doneTime(a) - doneTime(b);
     }
+    if (busyAllDay(a) !== busyAllDay(b))
+    {
+        return Number(busyAllDay(b)) - Number(busyAllDay(a));
+    }
     if ((a.time_start === null) !== (b.time_start === null))
     {
         return Number(a.time_start === null) - Number(b.time_start === null);
@@ -250,7 +317,7 @@ function showDay()
     });
     let plan = allTasks.filter(function (task)
     {
-        return task.date === selectedDay;
+        return task.date === selectedDay || busyOn(task, selectedDay);
     });
     plan.sort(compareDayPlan);
 

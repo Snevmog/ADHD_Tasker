@@ -59,7 +59,7 @@ function isMissed(task)
     }
 
     let deadline = deadlineMoment(task);
-    let isLate = task.date !== null && task.date < todayString();
+    let isLate = task.date !== null && task.date < todayString() && !task.is_busy;
     return isLate || (deadline !== null && deadline <= timeKey(Date.now()));
 }
 
@@ -74,7 +74,7 @@ function isClosedToday(task)
 //Есть ли задача в плане на день
 function inDayPlan(task)
 {
-    if (task.date === todayString())
+    if (task.date === todayString() || busyOn(task, todayString()))
     {
         return true;
     }

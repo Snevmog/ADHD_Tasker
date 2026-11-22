@@ -50,7 +50,7 @@ async function createTask(fields, id)
         id = newId();
     }
 
-    let task = { title: "", description: "", checklist: "", folder_id: null, category_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, remind_days: null, time_start: null, time_end: null, day_order: null, list_order: null, estimate: null, is_done: false, done_at: null, closed_by: null, is_deleted: false, created_at: Date.now() };
+    let task = { title: "", description: "", checklist: "", folder_id: null, category_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, remind_days: null, time_start: null, time_end: null, day_order: null, list_order: null, estimate: null, is_busy: false, busy_until: null, busy_label: "", is_done: false, done_at: null, closed_by: null, is_deleted: false, created_at: Date.now() };
     Object.assign(task, fields);
 
     let savedTask = await saveChanges("tasks", id, task);
@@ -243,6 +243,26 @@ function checklistItems(task)
     {
         return [];
     }
+}
+
+
+//Занят ли весь день
+function busyAllDay(task)
+{
+    return task.is_busy === true && task.date !== null && task.time_start === null;
+}
+
+
+//Занимает ли задача день
+function busyOn(task, key)
+{
+    if (!busyAllDay(task))
+    {
+        return false;
+    }
+
+    let last = task.busy_until || task.date;
+    return key >= task.date && key <= last;
 }
 
 

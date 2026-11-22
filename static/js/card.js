@@ -84,11 +84,36 @@ function showPickerTexts()
     document.getElementById("start_row").hidden = dateValue === "";
     document.getElementById("end_row").hidden = dateValue === "" || times.start === null;
     document.getElementById("deadline_time_row").hidden = deadlineValue === "";
+    showBusyRows();
     document.getElementById("remind_row").hidden = deadlineValue === "";
 
     let error = deadlineError();
     document.getElementById("deadline_error").textContent = error;
     document.getElementById("deadline_error").hidden = error === "";
+}
+
+
+//Строки занятости
+function showBusyRows()
+{
+    let dateValue = document.getElementById("field_date").value;
+    let isBusy = document.getElementById("busy_switch").getAttribute("aria-pressed") === "true";
+    let allDay = isBusy && times.start === null;
+    let until = document.getElementById("field_busy_until");
+    until.min = dateValue;
+    document.getElementById("busy_group").hidden = dateValue === "";
+    document.getElementById("busy_until_row").hidden = !allDay;
+    document.getElementById("busy_label_row").hidden = !allDay;
+    showDateText("busy_until_text", until.value);
+}
+
+
+//Переключение занятости
+function toggleBusy()
+{
+    let button = document.getElementById("busy_switch");
+    button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
+    showBusyRows();
 }
 
 
@@ -382,7 +407,7 @@ function openPicker(input)
 //Значения полей
 function readFields()
 {
-    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), checklist: checklistValue(), folder_id: selectedFolder, category_id: selectedCategory, date: document.getElementById("field_date").value || null, time_start: times.start, time_end: times.end, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline, remind_days: remindDays, estimate: estimate };
+    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), checklist: checklistValue(), folder_id: selectedFolder, category_id: selectedCategory, date: document.getElementById("field_date").value || null, time_start: times.start, time_end: times.end, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline, remind_days: remindDays, estimate: estimate, is_busy: document.getElementById("busy_switch").getAttribute("aria-pressed") === "true", busy_until: document.getElementById("field_busy_until").value || null, busy_label: document.getElementById("field_busy_label").value.trim() };
 
     if (fields.date === null)
     {
@@ -396,6 +421,19 @@ function readFields()
     {
         fields.deadline_time = null;
         fields.remind_days = null;
+    }
+    if (fields.date === null)
+    {
+        fields.is_busy = false;
+    }
+    if (!fields.is_busy || fields.time_start !== null)
+    {
+        fields.busy_until = null;
+        fields.busy_label = "";
+    }
+    if (fields.busy_until !== null && fields.busy_until <= fields.date)
+    {
+        fields.busy_until = null;
     }
 
     return fields;
@@ -417,6 +455,9 @@ function fillFields(task)
     selectedFolder = task.folder_id;
     selectedCategory = task.category_id || null;
     estimate = task.estimate;
+    document.getElementById("busy_switch").setAttribute("aria-pressed", String(task.is_busy === true));
+    document.getElementById("field_busy_until").value = task.busy_until || "";
+    document.getElementById("field_busy_label").value = task.busy_label || "";
     remindDays = task.remind_days;
     if (remindDays === undefined)
     {
@@ -531,9 +572,13 @@ async function saveTask(nextPage)
                 {
                     oldValue = null;
                 }
-                if (i === "checklist" && oldValue === null)
+                if ((i === "checklist" || i === "busy_label") && oldValue === null)
                 {
                     oldValue = "";
+                }
+                if (i === "is_busy" && oldValue === null)
+                {
+                    oldValue = false;
                 }
                 if (fields[i] !== oldValue)
                 {
@@ -754,6 +799,7 @@ async function startCard()
         }
     });
     document.getElementById("delete_button").addEventListener("click", removeTask);
+    document.getElementById("busy_switch").addEventListener("click", toggleBusy);
 }
 
 

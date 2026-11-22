@@ -48,6 +48,12 @@
             <div class="row value-row"><span>Нужно времени</span><input type="text" inputmode="decimal" class="value-field" id="field_estimate" placeholder="–" maxlength="8" autocomplete="off"><div class="field-error" id="estimate_error" hidden>Укажите часы числом, например 1,5</div></div>
         </div>
 
+        <div class="list task-group" id="busy_group" hidden>
+            <div class="row switch-row"><span id="busy_title">Занятость</span><button type="button" class="switch" id="busy_switch" aria-pressed="false" aria-labelledby="busy_title"></button></div>
+            <div class="row picker-row" id="busy_until_row" hidden><span>По</span><span class="row-value" id="busy_until_text">–</span><input type="date" class="hidden-picker" id="field_busy_until"></div>
+            <div class="row value-row" id="busy_label_row" hidden><span>Метка в календаре</span><input type="text" class="value-field label-field" id="field_busy_label" placeholder="–" maxlength="20" autocomplete="off"></div>
+        </div>
+
         <div class="list task-group">
             <div class="row picker-row"><span>Дедлайн</span><span class="row-value" id="deadline_text">–</span><input type="date" class="hidden-picker" id="field_deadline_date"></div>
             <div class="row value-row" id="deadline_time_row" hidden><span>Время дедлайна</span><input type="text" inputmode="numeric" class="value-field" id="field_deadline_time" placeholder="–" maxlength="5" autocomplete="off"><div class="field-error" id="time_error" hidden>Укажите время, например 14:30</div><div class="field-error" id="deadline_error" hidden></div></div>
