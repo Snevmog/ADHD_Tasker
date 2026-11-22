@@ -224,6 +224,7 @@ function dayDivider()
 async function showList()
 {
     await loadList();
+    shownDay = todayString();
     todayCategories = await getCategories();
 
     let today = todayString();

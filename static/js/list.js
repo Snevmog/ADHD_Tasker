@@ -5,6 +5,7 @@ let allTasks = [];
 let listFolders = [];
 let expandedTasks = [];
 let listBack = "all";
+let shownDay = null;
 let toggledSections = [];
 let sectionsKey = "open_sections";
 let sectionsClosed = [];
@@ -184,7 +185,7 @@ function taskMeta(task, level)
         }
     }
 
-    if (!task.is_done && task.date !== null && task.date >= todayString() && listBack !== "today")
+    if (!task.is_done && task.date !== null && task.date >= todayString() && listBack !== "today" && task.date !== shownDay)
     {
         parts.push(metaPart("date", "на " + shortDate(task.date)));
     }
@@ -228,6 +229,13 @@ function taskMeta(task, level)
     {
         parts.push(metaPart("deadline", shortDate(child.deadline_date) + " → " + deadlineText(task)));
     }
+    else if (own !== null && listBack === "calendar" && task.deadline_date === shownDay)
+    {
+        if (task.deadline_time !== null)
+        {
+            parts.push(metaPart("deadline", "до " + task.deadline_time));
+        }
+    }
     else if (own !== null)
     {
         parts.push(metaPart("deadline", deadlineLabel(task)));
@@ -237,7 +245,7 @@ function taskMeta(task, level)
         parts.push(metaPart("deadline", deadlineLabel(child)));
     }
 
-    if (level === 0 && task.is_done && listBack !== "today")
+    if (level === 0 && task.is_done && listBack !== "today" && listBack !== "calendar")
     {
         parts.push(metaPart("done", "закрыта " + shortDate(dayString(doneTime(task)))));
     }
@@ -253,7 +261,9 @@ function taskMeta(task, level)
         });
         if (folder !== undefined)
         {
-            line.append(folderLabel(folder));
+            let part = metaPart("folder", folder.name);
+            part.querySelector("svg").style.color = folder.color;
+            line.append(part);
         }
     }
 
@@ -362,7 +372,7 @@ function taskRows(task, level)
     }
     row.append(check, link);
 
-    if (listBack === "today" && level === 0 && task.date === todayString() && task.time_start !== null)
+    if (level === 0 && task.date === shownDay && task.time_start !== null)
     {
         let time = document.createElement("span");
         time.className = "time-column";

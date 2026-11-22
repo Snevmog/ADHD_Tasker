@@ -1,7 +1,7 @@
 //============================================================================
 //Карточка задачи
 
-let backPages = { all: "/all.html", today: "/today.html", archive: "/archive.html" };
+let backPages = { all: "/all.html", today: "/today.html", archive: "/archive.html", calendar: "/calendar.html" };
 let backPage = "/all.html";
 let backName = "all";
 let taskId = null;
@@ -638,6 +638,10 @@ async function startCard()
         if (params.get("date") === "today")
         {
             document.getElementById("field_date").value = todayString();
+        }
+        else if (/^\d{4}-\d{2}-\d{2}$/.test(params.get("date") || ""))
+        {
+            document.getElementById("field_date").value = params.get("date");
         }
 
         showPickerTexts();
