@@ -1294,6 +1294,58 @@ body
     background: var(--danger);
 }
 
+.repeat-custom
+{
+    margin-top: 12px;
+}
+
+.custom-row
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+}
+
+.custom-row > span
+{
+    white-space: nowrap;
+}
+
+.value-field.repeat-every
+{
+    width: 48px;
+}
+
+.custom-units
+{
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+.custom-units button
+{
+    min-width: 0;
+    font-size: 13px;
+    padding: 7px 2px;
+}
+
+.week-chips
+{
+    display: flex;
+    gap: 6px;
+    padding: 0 14px 14px 14px;
+}
+
+.week-chips .chip
+{
+    flex: 1;
+    min-width: 0;
+    padding: 8px 0;
+    text-align: center;
+}
+
 .done-toggle
 {
     display: block;

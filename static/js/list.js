@@ -226,6 +226,11 @@ function taskMeta(task, level)
         }
     }
 
+    if (isRepeating(task) && !task.is_done)
+    {
+        parts.push(metaPart("repeat", repeatText(task.repeat_unit, task.repeat_every, task.repeat_days)));
+    }
+
     let children = childrenOf(task.id);
     if (children.length > 0)
     {
@@ -374,7 +379,17 @@ function taskRows(task, level)
     check.setAttribute("aria-label", "Выполнено");
     check.addEventListener("click", async function ()
     {
-        await setTaskDone(task.id, !task.is_done);
+        if (task.repeatOn !== undefined)
+        {
+            await closeRepeat(allTasks.find(function (item)
+            {
+                return item.id === task.id;
+            }), task.repeatOn);
+        }
+        else
+        {
+            await setTaskDone(task.id, !task.is_done);
+        }
         await showList();
     });
 

@@ -50,7 +50,7 @@ async function createTask(fields, id)
         id = newId();
     }
 
-    let task = { title: "", description: "", checklist: "", folder_id: null, category_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, remind_days: null, time_start: null, time_end: null, day_order: null, list_order: null, estimate: null, is_busy: false, busy_until: null, busy_label: "", is_done: false, done_at: null, closed_by: null, is_deleted: false, created_at: Date.now() };
+    let task = { title: "", description: "", checklist: "", folder_id: null, category_id: null, parent_id: null, date: null, deadline_date: null, deadline_time: null, remind_days: null, time_start: null, time_end: null, day_order: null, list_order: null, estimate: null, is_busy: false, busy_until: null, busy_label: "", repeat_unit: "", repeat_every: 1, repeat_days: "", repeat_skip: "", is_done: false, done_at: null, closed_by: null, is_deleted: false, created_at: Date.now() };
     Object.assign(task, fields);
 
     let savedTask = await saveChanges("tasks", id, task);
@@ -174,6 +174,13 @@ async function getTasks()
 //Закрытие и открытие задачи вместе с подзадачами
 async function setTaskDone(id, isDone)
 {
+    let current = await dbGet("tasks", id);
+    if (isDone && current !== undefined && isRepeating(current))
+    {
+        await closeRepeat(current, current.date);
+        return;
+    }
+
     await updateTask(id, { is_done: isDone, closed_by: null });
     await setSubtasksDone(id, id, isDone);
 
@@ -444,5 +451,258 @@ async function resetDay(days, date)
     if (record !== undefined)
     {
         await saveChanges("days", record.id, { is_deleted: true });
+    }
+}
+
+
+
+//============================================================================
+//Повторы
+
+let unitWords = { day: ["день", "дня", "дней"], week: ["неделю", "недели", "недель"], month: ["месяц", "месяца", "месяцев"], year: ["год", "года", "лет"] };
+
+
+
+//Слово «каждый» по числу
+function everyWord(every, unit)
+{
+    if (every % 10 === 1 && every % 100 !== 11)
+    {
+        if (unit === "week")
+        {
+            return "каждую";
+        }
+        return "каждый";
+    }
+    return "каждые";
+}
+
+
+//Повтор текстом
+function repeatText(unit, every, days)
+{
+    every = every || 1;
+    days = days || "";
+    let names = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
+    let dayText = days.split(",").filter(function (item)
+    {
+        return item !== "";
+    }).map(function (item)
+    {
+        return names[Number(item) - 1];
+    }).join(", ");
+    if (unit === "week" && every === 1 && days === "1,2,3,4,5")
+    {
+        return "по будням";
+    }
+    if (unit === "week" && every === 1 && dayText !== "")
+    {
+        return dayText;
+    }
+
+    let words = unitWords[unit];
+    let text = everyWord(every, unit) + " " + wordForm(every, words[0], words[1], words[2]);
+    if (every > 1)
+    {
+        text = everyWord(every, unit) + " " + every + " " + wordForm(every, words[0], words[1], words[2]);
+    }
+    if (unit === "week" && dayText !== "")
+    {
+        text = text + ", " + dayText;
+    }
+    return text;
+}
+
+
+//Повторяется ли задача
+function isRepeating(task)
+{
+    return Boolean(task.repeat_unit) && task.date !== null && task.parent_id === null;
+}
+
+
+//Дата из строки дня
+function keyDate(key)
+{
+    let parts = key.split("-");
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+}
+
+
+//Сдвиг дня на несколько дней
+function shiftKey(key, days)
+{
+    let date = keyDate(key);
+    date.setDate(date.getDate() + days);
+    return dayString(date.getTime());
+}
+
+
+//Дней между днями
+function daysBetween(first, second)
+{
+    return Math.round((keyDate(second) - keyDate(first)) / (24 * 60 * 60 * 1000));
+}
+
+
+//Дни недели повтора
+function repeatWeekdays(task)
+{
+    let days = (task.repeat_days || "").split(",").filter(function (item)
+    {
+        return item !== "";
+    }).map(Number);
+    if (days.length === 0)
+    {
+        days = [(keyDate(task.date).getDay() + 6) % 7 + 1];
+    }
+    return days;
+}
+
+
+//Пропущенные и закрытые заранее разы
+function repeatSkips(task)
+{
+    if (!task.repeat_skip)
+    {
+        return [];
+    }
+
+    try
+    {
+        return JSON.parse(task.repeat_skip);
+    }
+    catch (error)
+    {
+        return [];
+    }
+}
+
+
+//Выпадает ли повтор на день
+function repeatsOn(task, key)
+{
+    if (!isRepeating(task) || key < task.date || repeatSkips(task).includes(key))
+    {
+        return false;
+    }
+
+    let every = task.repeat_every || 1;
+    let anchor = keyDate(task.date);
+    let date = keyDate(key);
+    if (task.repeat_unit === "day")
+    {
+        return daysBetween(task.date, key) % every === 0;
+    }
+    if (task.repeat_unit === "week")
+    {
+        let weekday = (date.getDay() + 6) % 7 + 1;
+        let weeks = Math.floor((daysBetween(task.date, key) + (anchor.getDay() + 6) % 7) / 7);
+        return repeatWeekdays(task).includes(weekday) && weeks % every === 0;
+    }
+
+    let lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    let sameDay = date.getDate() === Math.min(anchor.getDate(), lastDay);
+    let months = (date.getFullYear() - anchor.getFullYear()) * 12 + date.getMonth() - anchor.getMonth();
+    if (task.repeat_unit === "month")
+    {
+        return sameDay && months % every === 0;
+    }
+    return sameDay && date.getMonth() === anchor.getMonth() && months / 12 % every === 0;
+}
+
+
+//Следующий раз после дня
+function nextRepeatDate(task, key)
+{
+    let next = shiftKey(key, 1);
+    for (let i = 0; i < 366 * 10; i++)
+    {
+        if (repeatsOn(task, next))
+        {
+            return next;
+        }
+        next = shiftKey(next, 1);
+    }
+    return null;
+}
+
+
+//Повтор на другой день
+function repeatCopy(task, key)
+{
+    let shift = daysBetween(task.date, key);
+    let copy = Object.assign({}, task, { date: key, repeatOn: key });
+    if (task.deadline_date !== null)
+    {
+        copy.deadline_date = shiftKey(task.deadline_date, shift);
+    }
+    if (task.busy_until)
+    {
+        copy.busy_until = shiftKey(task.busy_until, shift);
+    }
+    return copy;
+}
+
+
+//Пункты списка без отметок
+function uncheckedList(task)
+{
+    let items = checklistItems(task).map(function (item)
+    {
+        return { id: item.id, text: item.text, done: false };
+    });
+    if (items.length === 0)
+    {
+        return "";
+    }
+    return JSON.stringify(items);
+}
+
+
+//Закрытый раз повтора
+async function saveRepeatDone(task, key)
+{
+    let copy = repeatCopy(task, key);
+    let fields = { title: copy.title, description: copy.description, checklist: copy.checklist, folder_id: copy.folder_id, category_id: copy.category_id, date: key, time_start: copy.time_start, time_end: copy.time_end, deadline_date: copy.deadline_date, deadline_time: copy.deadline_time, remind_days: copy.remind_days, estimate: copy.estimate, is_busy: copy.is_busy, busy_until: copy.busy_until, busy_label: copy.busy_label, is_done: true, done_at: Date.now() };
+    await createTask(fields);
+}
+
+
+//Закрытие одного раза повтора
+async function closeRepeat(task, key)
+{
+    await saveRepeatDone(task, key);
+    if (key !== task.date)
+    {
+        let skips = repeatSkips(task);
+        skips.push(key);
+        await updateTask(task.id, { repeat_skip: JSON.stringify(skips) });
+        return;
+    }
+
+    let next = nextRepeatDate(task, task.date);
+    while (next !== null && next < todayString())
+    {
+        next = nextRepeatDate(task, next);
+    }
+    if (next === null)
+    {
+        await updateTask(task.id, { is_done: true, closed_by: null });
+        return;
+    }
+
+    let moved = repeatCopy(task, next);
+    let skips = repeatSkips(task).filter(function (item)
+    {
+        return item > next;
+    });
+    await updateTask(task.id, { date: next, deadline_date: moved.deadline_date, busy_until: moved.busy_until || null, checklist: uncheckedList(task), repeat_skip: JSON.stringify(skips) });
+    for (let i of await getSubtasks(task.id))
+    {
+        if (i.is_done)
+        {
+            await updateTask(i.id, { is_done: false, closed_by: null });
+        }
     }
 }

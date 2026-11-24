@@ -43,6 +43,7 @@
 
         <div class="list task-group">
             <div class="row picker-row"><span>Дата выполнения</span><span class="row-value" id="date_text">–</span><input type="date" class="hidden-picker" id="field_date"></div>
+            <button type="button" class="row row-button picker-row" id="repeat_row" hidden><span>Повторять</span><span class="row-value" id="repeat_text">–</span></button>
             <div class="row value-row" id="start_row" hidden><span>Начало</span><input type="text" inputmode="numeric" class="value-field" id="field_start" placeholder="–" maxlength="5" autocomplete="off"><div class="field-error" id="start_error" hidden>Укажите время, например 14:30</div></div>
             <div class="row value-row" id="end_row" hidden><span>Конец</span><input type="text" inputmode="numeric" class="value-field" id="field_end" placeholder="–" maxlength="5" autocomplete="off"><div class="field-error" id="end_error" hidden>Укажите время, например 14:30</div></div>
             <div class="row value-row"><span>Нужно времени</span><input type="text" inputmode="decimal" class="value-field" id="field_estimate" placeholder="–" maxlength="8" autocomplete="off"><div class="field-error" id="estimate_error" hidden>Укажите часы числом, например 1,5</div></div>
@@ -102,6 +103,21 @@
     </div>
 </div>
 
+<div class="sheet-backdrop" id="repeat_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="repeat_title">
+        <div class="card-header sheet-header">
+            <span></span>
+            <div class="card-title" id="repeat_title">Повторять</div>
+            <button type="button" class="header-link header-link-main" id="repeat_done">Готово</button>
+        </div>
+        <div class="list" id="repeat_list"></div>
+        <div class="list repeat-custom" id="repeat_custom" hidden>
+            <div class="custom-row"><span id="repeat_every_label">Каждые</span><input type="text" inputmode="numeric" class="value-field repeat-every" id="repeat_every" maxlength="2" autocomplete="off" aria-label="Сколько"><div class="segmented custom-units" id="repeat_units"><button type="button" data-unit="day">дня</button><button type="button" data-unit="week">недели</button><button type="button" data-unit="month">месяца</button><button type="button" data-unit="year">года</button></div></div>
+            <div class="week-chips" id="repeat_weekdays"><button type="button" class="chip" data-day="1">пн</button><button type="button" class="chip" data-day="2">вт</button><button type="button" class="chip" data-day="3">ср</button><button type="button" class="chip" data-day="4">чт</button><button type="button" class="chip" data-day="5">пт</button><button type="button" class="chip" data-day="6">сб</button><button type="button" class="chip" data-day="7">вс</button></div>
+        </div>
+    </div>
+</div>
+
 <div class="sheet-backdrop" id="category_sheet" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="category_sheet_title">
         <div class="card-header sheet-header">
@@ -130,6 +146,7 @@
 <script src="/js/categories.js"></script>
 <script src="/js/subtasks.js"></script>
 <script src="/js/checklist.js"></script>
+<script src="/js/repeat.js"></script>
 <script src="/js/card.js"></script>
 </body>
 </html>

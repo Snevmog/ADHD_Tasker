@@ -82,6 +82,7 @@ function showPickerTexts()
     showDateText("date_text", dateValue);
     showDateText("deadline_text", deadlineValue);
     document.getElementById("start_row").hidden = dateValue === "";
+    document.getElementById("repeat_row").hidden = dateValue === "" || taskLevel > 0;
     document.getElementById("end_row").hidden = dateValue === "" || times.start === null;
     document.getElementById("deadline_time_row").hidden = deadlineValue === "";
     showBusyRows();
@@ -389,6 +390,7 @@ function openPicker(input)
 function readFields()
 {
     let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), checklist: checklistValue(), folder_id: selectedFolder, category_id: selectedCategory, date: document.getElementById("field_date").value || null, time_start: times.start, time_end: times.end, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline, remind_days: remindDays, estimate: estimate, is_busy: document.getElementById("busy_switch").getAttribute("aria-pressed") === "true", busy_until: document.getElementById("field_busy_until").value || null, busy_label: document.getElementById("field_busy_label").value.trim() };
+    Object.assign(fields, repeatFields());
 
     if (fields.date === null)
     {
@@ -406,6 +408,7 @@ function readFields()
     if (fields.date === null)
     {
         fields.is_busy = false;
+        fields.repeat_unit = "";
     }
     if (!fields.is_busy || fields.time_start !== null)
     {
@@ -436,6 +439,7 @@ function fillFields(task)
     selectedFolder = task.folder_id;
     selectedCategory = task.category_id || null;
     estimate = task.estimate;
+    fillRepeat(task);
     document.getElementById("busy_switch").setAttribute("aria-pressed", String(task.is_busy === true));
     document.getElementById("field_busy_until").value = task.busy_until || "";
     document.getElementById("field_busy_label").value = task.busy_label || "";
@@ -553,9 +557,13 @@ async function saveTask(nextPage)
                 {
                     oldValue = null;
                 }
-                if ((i === "checklist" || i === "busy_label") && oldValue === null)
+                if ((i === "checklist" || i === "busy_label" || i === "repeat_unit" || i === "repeat_days") && oldValue === null)
                 {
                     oldValue = "";
+                }
+                if (i === "repeat_every" && oldValue === null)
+                {
+                    oldValue = 1;
                 }
                 if (i === "is_busy" && oldValue === null)
                 {
@@ -680,6 +688,8 @@ async function startCard()
     await startCategories();
     await startSubtasks();
     startChecklist();
+    startRepeat();
+    showPickerTexts();
     if (originalTask !== null && originalTask.parent_id !== null)
     {
         let parentLink = document.getElementById("card_parent");
@@ -767,7 +777,11 @@ async function startCard()
             return;
         }
 
-        if (!document.getElementById("category_sheet").hidden)
+        if (!document.getElementById("repeat_sheet").hidden)
+        {
+            toggleRepeatSheet(false);
+        }
+        else if (!document.getElementById("category_sheet").hidden)
         {
             closeCategorySheet();
         }

@@ -8,6 +8,7 @@ let sheetYear = 0;
 let swipeStart = null;
 let swiped = false;
 let dayEmpty = document.getElementById("day_empty");
+let shownTasks = [];
 
 
 
@@ -62,10 +63,37 @@ function shiftMonth(step)
 //============================================================================
 //Месяц
 
+//Задачи и повторы на дни
+function tasksWithRepeats(fromKey, toKey)
+{
+    let tasks = allTasks.slice();
+    for (let i of allTasks)
+    {
+        if (i.is_done || !isRepeating(i))
+        {
+            continue;
+        }
+
+        let start = i.date;
+        if (start < fromKey)
+        {
+            start = shiftKey(fromKey, -1);
+        }
+        let key = nextRepeatDate(i, start);
+        while (key !== null && key <= toKey)
+        {
+            tasks.push(repeatCopy(i, key));
+            key = nextRepeatDate(i, key);
+        }
+    }
+    return tasks;
+}
+
+
 //Дедлайны дня
 function deadlinesOf(key)
 {
-    let tasks = allTasks.filter(function (task)
+    let tasks = shownTasks.filter(function (task)
     {
         return !task.is_done && task.deadline_date === key;
     });
@@ -116,7 +144,7 @@ function dayButton(date)
     number.className = "cal-num";
     number.textContent = date.getDate();
 
-    let busy = allTasks.filter(function (task)
+    let busy = shownTasks.filter(function (task)
     {
         return busyOn(task, key);
     });
@@ -169,6 +197,7 @@ function showMonth()
     let grid = document.getElementById("month_grid");
     grid.replaceChildren();
     let shift = (new Date(shownYear, shownMonth, 1).getDay() + 6) % 7;
+    shownTasks = tasksWithRepeats(dayString(new Date(shownYear, shownMonth, 1 - shift).getTime()), dayString(new Date(shownYear, shownMonth, 42 - shift).getTime()));
     for (let i = 0; i < 42; i++)
     {
         let date = new Date(shownYear, shownMonth, 1 - shift + i);
@@ -315,7 +344,7 @@ async function showDay()
     {
         return task.date !== selectedDay;
     });
-    let plan = allTasks.filter(function (task)
+    let plan = shownTasks.filter(function (task)
     {
         return task.date === selectedDay || busyOn(task, selectedDay);
     });
