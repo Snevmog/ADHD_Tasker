@@ -1070,6 +1070,230 @@ body
     left: 21px;
 }
 
+.view-tabs
+{
+    margin: 4px 0 6px 0;
+}
+
+.view-tabs button
+{
+    font-size: 13px;
+    padding: 7px 4px;
+}
+
+.bounds-row
+{
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 12px 4px 6px 4px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.bounds-row > span:first-child
+{
+    white-space: nowrap;
+    padding-top: 7px;
+}
+
+.bounds-values
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.value-field.bound
+{
+    width: 54px;
+    font-size: 13px;
+    padding: 4px 4px;
+}
+
+.time-wrap
+{
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.clock-button
+{
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.bounds-row .clock-button
+{
+    width: 26px;
+}
+
+.bound-changed
+{
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.bounds-reset
+{
+    white-space: nowrap;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 13px;
+    padding: 4px 0 4px 6px;
+    cursor: pointer;
+}
+
+.grid-day
+{
+    position: relative;
+    margin-top: 18px;
+}
+
+.grid-hour
+{
+    position: absolute;
+    left: 4px;
+    width: 40px;
+    color: var(--muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    transform: translateY(-50%);
+}
+
+.grid-line
+{
+    position: absolute;
+    left: 48px;
+    right: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.grid-block
+{
+    position: absolute;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    padding: 6px 10px;
+}
+
+.grid-block .task-title
+{
+    font-size: 15px;
+}
+
+.grid-meta
+{
+    display: flex;
+    gap: 10px;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.grid-short
+{
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+}
+
+.grid-short .task-title
+{
+    min-width: 0;
+}
+
+.grid-short .grid-meta
+{
+    flex-shrink: 0;
+    margin: 0 0 0 auto;
+}
+
+.grid-tiny .task-title
+{
+    font-size: 13px;
+}
+
+.grid-busy
+{
+    border-color: var(--block);
+    background: var(--block);
+}
+
+.grid-busy .task-title
+{
+    color: var(--muted);
+}
+
+.grid-free
+{
+    position: absolute;
+    left: 54px;
+    right: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.grid-past
+{
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 48px;
+    right: 0;
+    background: color-mix(in srgb, var(--bg) 40%, transparent);
+    pointer-events: none;
+}
+
+.grid-now
+{
+    position: absolute;
+    z-index: 3;
+    left: 44px;
+    right: 0;
+    height: 2px;
+    background: var(--danger);
+}
+
+.grid-now::before
+{
+    content: "";
+    position: absolute;
+    top: -3px;
+    left: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--danger);
+}
+
 .done-toggle
 {
     display: block;

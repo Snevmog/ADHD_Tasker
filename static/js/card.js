@@ -220,25 +220,6 @@ function showMessage(text)
 }
 
 
-//Время из текста
-function parseTime(text)
-{
-    let parts = text.trim().match(/^(\d{1,2})(?:[:.,\s]?(\d{2})|[:.,\s])?$/);
-    if (parts === null)
-    {
-        return null;
-    }
-
-    let hours = Number(parts[1]);
-    let minutes = Number(parts[2] || 0);
-    if (hours > 23 || minutes > 59)
-    {
-        return null;
-    }
-    return String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0");
-}
-
-
 //Ввод времени
 function readTimeField(name, event)
 {
@@ -726,6 +707,7 @@ async function startCard()
     for (let i in timeFields)
     {
         let field = document.getElementById(timeFields[i]);
+        addClockButton(field);
         field.addEventListener("input", function (event)
         {
             readTimeField(i, event);

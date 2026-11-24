@@ -389,3 +389,60 @@ async function deleteCategory(id)
 
     await saveChanges("categories", id, { is_deleted: true });
 }
+
+
+
+//============================================================================
+//Распорядок дня
+
+//Все настройки дней
+async function getDays()
+{
+    let days = await dbGetAll("days");
+    days = days.filter(function (item)
+    {
+        return !item.is_deleted;
+    });
+    days.sort(function (a, b)
+    {
+        return a.created_at - b.created_at;
+    });
+    return days;
+}
+
+
+//Настройка на день или обычная
+function dayRecord(days, date)
+{
+    let record = days.find(function (item)
+    {
+        return item.date === date;
+    });
+    return record;
+}
+
+
+//Сохранение начала и конца дня
+async function saveDay(days, date, start, end)
+{
+    let record = dayRecord(days, date);
+    if (record === undefined)
+    {
+        await saveChanges("days", newId(), { date: date, day_start: start, day_end: end, is_deleted: false, created_at: Date.now() });
+    }
+    else
+    {
+        await saveChanges("days", record.id, { day_start: start, day_end: end });
+    }
+}
+
+
+//Удаление настройки дня
+async function resetDay(days, date)
+{
+    let record = dayRecord(days, date);
+    if (record !== undefined)
+    {
+        await saveChanges("days", record.id, { is_deleted: true });
+    }
+}

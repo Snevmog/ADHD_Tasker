@@ -300,7 +300,7 @@ function compareDayPlan(a, b)
 
 
 //Отрисовка дня
-function showDay()
+async function showDay()
 {
     shownDay = selectedDay;
     let date = dateFromKey(selectedDay);
@@ -327,11 +327,29 @@ function showDay()
     {
         box.append(dayLabel("deadline", "Дедлайны"), dayList(deadlines));
     }
-    if (plan.length > 0)
+    if (dayView === "grid")
+    {
+        let timed = plan.filter(function (task)
+        {
+            return task.date === selectedDay && task.time_start !== null;
+        });
+        let untimed = plan.filter(function (task)
+        {
+            return !timed.includes(task);
+        });
+        let days = await getDays();
+        box.append(boundsRow(days, selectedDay), dayGrid(timed, selectedDay, dayBounds(days, selectedDay)));
+        if (untimed.length > 0)
+        {
+            box.append(dayLabel("", "Без времени"), dayList(untimed));
+        }
+    }
+    else if (plan.length > 0)
     {
         box.append(dayLabel("", "План на день"), dayList(plan));
     }
-    dayEmpty.hidden = deadlines.length + plan.length > 0;
+    showViewTabs();
+    dayEmpty.hidden = deadlines.length + plan.length > 0 || dayView === "grid";
     box.append(dayEmpty);
 
     document.getElementById("add_task").href = "/task.html?back=calendar&date=" + selectedDay;
@@ -343,7 +361,7 @@ async function showList()
 {
     await loadList();
     showMonth();
-    showDay();
+    await showDay();
 }
 
 
@@ -438,6 +456,7 @@ function endSwipe(event)
 //Запуск
 
 listBack = "calendar";
+startViewTabs();
 selectedDay = todayString();
 try
 {

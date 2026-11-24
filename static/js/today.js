@@ -204,6 +204,29 @@ function toggleDone()
 }
 
 
+//Задачи без времени под сеткой
+function untimedList(tasks)
+{
+    let section = document.createElement("div");
+    if (tasks.length === 0)
+    {
+        return section;
+    }
+
+    let label = document.createElement("div");
+    label.className = "cal-label";
+    label.textContent = "Без времени";
+    let list = document.createElement("div");
+    list.className = "list";
+    for (let i of tasks)
+    {
+        list.append(...taskRows(i, 0));
+    }
+    section.append(label, list);
+    return section;
+}
+
+
 //Линия перед планом на день
 function dayDivider()
 {
@@ -290,15 +313,35 @@ async function showList()
         box.append(dayDivider());
     }
 
-    box.append(taskSection("time", "По времени", timed, null));
     let dayCount = timed.length + noCategory.length;
-    for (let i of todayCategories)
+    if (dayView === "grid")
     {
-        let tasks = byCategory.get(i.id) || [];
-        box.append(sortableSection("category_" + i.id, i.name, tasks));
-        dayCount = dayCount + tasks.length;
+        let untimed = [];
+        for (let i of todayCategories)
+        {
+            untimed = untimed.concat(sortDay(byCategory.get(i.id) || [], compareDayOrder));
+        }
+        untimed = untimed.concat(sortDay(noCategory, compareDayOrder));
+        untimed.sort(function (a, b)
+        {
+            return Number(busyAllDay(b)) - Number(busyAllDay(a));
+        });
+        dayCount = timed.length + untimed.length;
+        let days = await getDays();
+        box.append(boundsRow(days, today), dayGrid(timed, today, dayBounds(days, today)), untimedList(untimed));
     }
-    box.append(sortableSection("no_category", "Без категории", noCategory));
+    else
+    {
+        box.append(taskSection("time", "По времени", timed, null));
+        for (let i of todayCategories)
+        {
+            let tasks = byCategory.get(i.id) || [];
+            box.append(sortableSection("category_" + i.id, i.name, tasks));
+            dayCount = dayCount + tasks.length;
+        }
+        box.append(sortableSection("no_category", "Без категории", noCategory));
+    }
+    showViewTabs();
 
     todayEmpty.hidden = dayCount > 0;
     todayEmpty.textContent = "На сегодня задач нет – нажмите +, чтобы добавить";
@@ -331,6 +374,7 @@ catch (error)
 {
 }
 doneToggle.addEventListener("click", toggleDone);
+startViewTabs();
 saveOrder = saveTaskOrder;
 startSorting(document.getElementById("today_sections"));
 window.addEventListener("pageshow", showList);

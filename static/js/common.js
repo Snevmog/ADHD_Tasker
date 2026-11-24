@@ -190,6 +190,65 @@ function showTodayDate()
 }
 
 
+//Время из текста
+function parseTime(text)
+{
+    let parts = text.trim().match(/^(\d{1,2})(?:[:.,\s]?(\d{2})|[:.,\s])?$/);
+    if (parts === null)
+    {
+        return null;
+    }
+
+    let hours = Number(parts[1]);
+    let minutes = Number(parts[2] || 0);
+    if (hours > 23 || minutes > 59)
+    {
+        return null;
+    }
+    return String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0");
+}
+
+
+//Кнопка выбора времени у поля
+function addClockButton(field)
+{
+    let wrap = document.createElement("span");
+    wrap.className = "time-wrap";
+    field.before(wrap);
+
+    let button = document.createElement("span");
+    button.className = "clock-button";
+    button.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"></circle><path d="M8 4.6V8l2.3 1.5"></path></svg>';
+
+    let picker = document.createElement("input");
+    picker.type = "time";
+    picker.className = "hidden-picker";
+    picker.setAttribute("aria-label", "Выбрать время");
+    picker.addEventListener("click", function ()
+    {
+        picker.value = parseTime(field.value) || "";
+        if (picker.showPicker)
+        {
+            picker.showPicker();
+        }
+    });
+    picker.addEventListener("change", function ()
+    {
+        if (picker.value === "")
+        {
+            return;
+        }
+        field.value = picker.value;
+        field.dispatchEvent(new Event("input"));
+        field.dispatchEvent(new Event("change"));
+        field.dispatchEvent(new Event("blur"));
+    });
+
+    button.append(picker);
+    wrap.append(button, field);
+}
+
+
 //Показать или скрыть пароль в своём поле
 function togglePassword(button)
 {
