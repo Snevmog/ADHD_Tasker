@@ -59,6 +59,39 @@ showThemeButtons();
 
 
 //============================================================================
+//Мой день
+
+//Обычные начало и конец дня
+async function showMyDay()
+{
+    let record = dayRecord(await getDays(), null);
+    let start = "08:00";
+    let end = "23:00";
+    if (record !== undefined)
+    {
+        start = record.day_start;
+        end = record.day_end;
+    }
+    document.getElementById("field_day_start").value = start;
+    document.getElementById("field_day_end").value = end;
+}
+
+
+//Сохранение обычного дня
+async function saveMyDay()
+{
+    let start = parseTime(document.getElementById("field_day_start").value);
+    let end = parseTime(document.getElementById("field_day_end").value);
+    if (start !== null && end !== null)
+    {
+        await saveDay(await getDays(), null, start, end);
+    }
+    await showMyDay();
+}
+
+
+
+//============================================================================
 //Сведения
 
 //Сведения о связи и данных
@@ -417,6 +450,21 @@ document.getElementById("logout_button").addEventListener("click", function ()
     logout(false);
 });
 
+for (let i of [document.getElementById("field_day_start"), document.getElementById("field_day_end")])
+{
+    addClockButton(i);
+    i.addEventListener("change", saveMyDay);
+    i.addEventListener("keydown", function (event)
+    {
+        if (event.key === "Enter")
+        {
+            i.blur();
+        }
+    });
+}
+
 window.addEventListener("online", showSessions);
+window.addEventListener("datachange", showMyDay);
 showUserLogin();
 showSessions();
+showMyDay();

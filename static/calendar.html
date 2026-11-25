@@ -18,15 +18,47 @@
     <header class="page-header">
         <div>
             <h1>Календарь</h1>
-            <div class="subtitle"></div>
         </div>
         <div class="network" id="network_status"><span class="network-dot"></span><span class="network-text">…</span></div>
     </header>
 
     <main class="page-content">
-        <div class="empty">Сильно постараюсь здесь сделать календарь на месяц и день по часам (по возможности)</div>
+        <div class="cal-bar">
+            <span class="cal-left">
+                <button type="button" class="cal-month" id="month_button" aria-haspopup="dialog"><span id="month_title"></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+                <a href="/calendar.html" class="sub-link nav-link cal-go-today" id="go_today" hidden><svg class="go-left" width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"></path></svg><svg width="14" height="12" viewBox="0 -0.2 22 18.86" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="16" height="14" rx="2.5"></rect><path d="M3 9h16"></path><circle cx="11" cy="13.5" r="2" fill="currentColor" stroke="none"></circle></svg><span>Сегодня</span><svg class="go-right" width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"></path></svg></a>
+            </span>
+            <span class="cal-nav">
+                <button type="button" class="step-button" id="month_prev" aria-label="Прошлый месяц"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"></path></svg></button>
+                <button type="button" class="step-button" id="month_next" aria-label="Следующий месяц"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"></path></svg></button>
+            </span>
+        </div>
+        <div class="cal-week"><span>пн</span><span>вт</span><span>ср</span><span>чт</span><span>пт</span><span>сб</span><span>вс</span></div>
+        <div class="cal-grid" id="month_grid"></div>
+        <div class="cal-day-title" id="day_title"></div>
+        <div class="segmented view-tabs"><button type="button" data-view="list">Список</button><button type="button" data-view="grid">По часам</button></div>
+        <div id="day_sections">
+            <div class="empty" id="day_empty" hidden>На этот день ничего нет</div>
+        </div>
     </main>
 
+</div>
+
+<a href="/task.html?back=calendar" class="add-button" id="add_task" aria-label="Новая задача"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></a>
+
+<div class="sheet-backdrop" id="month_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet_year">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="sheet_today">Сегодня</button>
+            <div class="year-switch">
+                <button type="button" class="step-button" id="year_prev" aria-label="Прошлый год"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"></path></svg></button>
+                <span class="card-title" id="sheet_year"></span>
+                <button type="button" class="step-button" id="year_next" aria-label="Следующий год"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"></path></svg></button>
+            </div>
+            <span></span>
+        </div>
+        <div class="month-grid" id="month_list"></div>
+    </div>
 </div>
 
 <nav class="bottom-nav" id="bottom_menu"></nav>
@@ -34,5 +66,9 @@
 <script src="/js/db.js"></script>
 <script src="/js/sync.js"></script>
 <script src="/js/common.js"></script>
+<script src="/js/tasks.js"></script>
+<script src="/js/list.js"></script>
+<script src="/js/grid.js"></script>
+<script src="/js/calendar.js"></script>
 </body>
 </html>

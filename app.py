@@ -71,7 +71,13 @@ migration_8 = ["ALTER TABLE tasks ADD COLUMN list_order INTEGER"] # порядо
 
 migration_9 = ["ALTER TABLE tasks ADD COLUMN checklist TEXT NOT NULL DEFAULT ''"] # список в описании
 
-migrations = [migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8, migration_9]
+migration_10 = ["ALTER TABLE tasks ADD COLUMN is_busy INTEGER NOT NULL DEFAULT 0", "ALTER TABLE tasks ADD COLUMN busy_until TEXT", "ALTER TABLE tasks ADD COLUMN busy_label TEXT NOT NULL DEFAULT ''"] # занятость
+
+migration_11 = ["CREATE TABLE days (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, date TEXT, day_start TEXT, day_end TEXT, is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE INDEX days_user_seq ON days (user_id, seq)"] # распорядок дня
+
+migration_12 = ["ALTER TABLE tasks ADD COLUMN repeat_unit TEXT NOT NULL DEFAULT ''", "ALTER TABLE tasks ADD COLUMN repeat_every INTEGER NOT NULL DEFAULT 1", "ALTER TABLE tasks ADD COLUMN repeat_days TEXT NOT NULL DEFAULT ''", "ALTER TABLE tasks ADD COLUMN repeat_skip TEXT NOT NULL DEFAULT ''"] # повторы
+
+migrations = [migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8, migration_9, migration_10, migration_11, migration_12]
 
 connection = open_database()
 database_version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -201,11 +207,12 @@ def add_security_headers(response):
 #============================================================================
 # Синхронизация
 
-task_fields = {"title": "text", "description": "text", "checklist": "text", "folder_id": "id", "category_id": "id", "parent_id": "id", "date": "date", "deadline_date": "date", "deadline_time": "time", "remind_days": "number", "time_start": "time", "time_end": "time", "day_order": "number", "list_order": "number", "estimate": "number", "is_done": "bool", "done_at": "number", "closed_by": "id", "is_deleted": "bool", "created_at": "number"}
+task_fields = {"title": "text", "description": "text", "checklist": "text", "folder_id": "id", "category_id": "id", "parent_id": "id", "date": "date", "deadline_date": "date", "deadline_time": "time", "remind_days": "number", "time_start": "time", "time_end": "time", "day_order": "number", "list_order": "number", "estimate": "number", "is_busy": "bool", "busy_until": "date", "busy_label": "text", "repeat_unit": "text", "repeat_every": "number", "repeat_days": "text", "repeat_skip": "text", "is_done": "bool", "done_at": "number", "closed_by": "id", "is_deleted": "bool", "created_at": "number"}
 folder_fields = {"name": "text", "color": "color", "category_id": "id", "is_deleted": "bool", "created_at": "number"}
 category_fields = {"name": "text", "is_deleted": "bool", "created_at": "number"}
-sync_tables = {"tasks": task_fields, "folders": folder_fields, "categories": category_fields}
-bool_fields = ["is_done", "is_deleted"]
+day_fields = {"date": "date", "day_start": "time", "day_end": "time", "is_deleted": "bool", "created_at": "number"}
+sync_tables = {"tasks": task_fields, "folders": folder_fields, "categories": category_fields, "days": day_fields}
+bool_fields = ["is_done", "is_deleted", "is_busy"]
 
 
 def value_is_valid(kind, value):

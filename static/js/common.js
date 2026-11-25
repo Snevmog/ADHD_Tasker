@@ -6,7 +6,8 @@ let appVersion = "0.1";
 let weekDays = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
 let weekDayNames = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
 let monthShort = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
-let metaIcons = { deadline: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11V1.5"></path><path d="M3 2h6.5L8 4.25 9.5 6.5H3" fill="currentColor"></path></svg>', count: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="6" cy="6" r="4.3"></circle></svg>', list: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.9" y="1.9" width="8.2" height="8.2" rx="1.6"></rect></svg>', parent: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 1.5v4.5a2 2 0 0 0 2 2h5"></path><path d="M7.5 5.5 10 8l-2.5 2.5"></path></svg>', date: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="9" height="8" rx="1.5"></rect><path d="M1.5 5h9"></path></svg>', done: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.5 9.5 3.5"></path></svg>' };
+let metaIcons = { repeat: '<svg width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 4.6A4 4 0 0 0 2.4 4"></path><path d="M2.2 1.8v2.4h2.4"></path><path d="M2.2 7.4A4 4 0 0 0 9.6 8"></path><path d="M9.8 10.2V7.8H7.4"></path></svg>', folder: '<svg width="12" height="12" viewBox="0 -1.45 12 12"><circle cx="6" cy="6" r="4" fill="currentColor"></circle></svg>', deadline: '<svg width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11V1.5"></path><path d="M3 2h6.5L8 4.25 9.5 6.5H3" fill="currentColor"></path></svg>', count: '<svg width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="6" cy="6" r="4.3"></circle></svg>', list: '<svg width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.9" y="1.9" width="8.2" height="8.2" rx="1.6"></rect></svg>', parent: '<svg width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 1.5v4.5a2 2 0 0 0 2 2h5"></path><path d="M7.5 5.5 10 8l-2.5 2.5"></path></svg>', date: '<svg width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="9" height="8" rx="1.5"></rect><path d="M1.5 5h9"></path></svg>', done: '<svg width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.5 9.5 3.5"></path></svg>' };
+let monthTitles = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 let monthNames = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 
 let menuItems = [{ page: "today", file: "/today.html", title: "Сегодня", icon: "<rect x='3' y='4.5' width='16' height='14' rx='2.5'></rect><path d='M3 9h16'></path><circle cx='11' cy='13.5' r='2' fill='currentColor' stroke='none'></circle>" }, { page: "calendar", file: "/calendar.html", title: "Календарь", icon: "<rect x='3' y='4.5' width='16' height='14' rx='2.5'></rect><path d='M3 9h16'></path><path d='M7 3v3'></path><path d='M15 3v3'></path>" }, { page: "all", file: "/all.html", title: "Все задачи", icon: "<path d='M4 6.5 5.5 8 8 5'></path><path d='M11 6.5h7'></path><path d='M4 12.5 5.5 14 8 11'></path><path d='M11 12.5h7'></path><path d='M11 18.5h7'></path><circle cx='5.8' cy='18' r='1.6'></circle>" }, { page: "finance", file: "/finance.html", title: "Финансы", icon: "<rect x='3' y='6' width='16' height='12' rx='2.5'></rect><path d='M15 12h4'></path><path d='M6 6V5a2 2 0 0 1 2-2h8'></path>" }, { page: "more", file: "/more.html", title: "Ещё", icon: "<circle cx='5' cy='11' r='1.2' fill='currentColor'></circle><circle cx='11' cy='11' r='1.2' fill='currentColor'></circle><circle cx='17' cy='11' r='1.2' fill='currentColor'></circle>" }];
@@ -186,6 +187,65 @@ function showTodayDate()
         let date = new Date();
         element.textContent = weekDayNames[date.getDay()] + ", " + date.getDate() + " " + monthNames[date.getMonth()];
     }
+}
+
+
+//Время из текста
+function parseTime(text)
+{
+    let parts = text.trim().match(/^(\d{1,2})(?:[:.,\s]?(\d{2})|[:.,\s])?$/);
+    if (parts === null)
+    {
+        return null;
+    }
+
+    let hours = Number(parts[1]);
+    let minutes = Number(parts[2] || 0);
+    if (hours > 23 || minutes > 59)
+    {
+        return null;
+    }
+    return String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0");
+}
+
+
+//Кнопка выбора времени у поля
+function addClockButton(field)
+{
+    let wrap = document.createElement("span");
+    wrap.className = "time-wrap";
+    field.before(wrap);
+
+    let button = document.createElement("span");
+    button.className = "clock-button";
+    button.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"></circle><path d="M8 4.6V8l2.3 1.5"></path></svg>';
+
+    let picker = document.createElement("input");
+    picker.type = "time";
+    picker.className = "hidden-picker";
+    picker.setAttribute("aria-label", "Выбрать время");
+    picker.addEventListener("click", function ()
+    {
+        picker.value = parseTime(field.value) || "";
+        if (picker.showPicker)
+        {
+            picker.showPicker();
+        }
+    });
+    picker.addEventListener("change", function ()
+    {
+        if (picker.value === "")
+        {
+            return;
+        }
+        field.value = picker.value;
+        field.dispatchEvent(new Event("input"));
+        field.dispatchEvent(new Event("change"));
+        field.dispatchEvent(new Event("blur"));
+    });
+
+    button.append(picker);
+    wrap.append(button, field);
 }
 
 

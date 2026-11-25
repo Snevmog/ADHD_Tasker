@@ -560,26 +560,21 @@ body
 .meta-part
 {
     display: inline-flex;
+    align-items: baseline;
     gap: 4px;
 }
 
 .meta-part svg
 {
     flex-shrink: 0;
-    margin-top: calc((1lh - 12px) / 2);
+    overflow: visible;
 }
 
-.task-meta .folder-name
+.meta-folder span
 {
     overflow: hidden;
+    white-space: nowrap;
     text-overflow: ellipsis;
-}
-
-.task-meta .folder-dot
-{
-    margin-top: calc((1lh - 8px) / 2);
-    margin-right: 4px;
-    vertical-align: top;
 }
 
 .task-level-1
@@ -662,7 +657,7 @@ body
     color: var(--muted);
 }
 
-.task-done .time-start
+.task-done .time-start, .task-done .time-end
 {
     color: var(--faint);
 }
@@ -731,6 +726,624 @@ body
 .row-dragging:not(.task-heat)
 {
     background: var(--surface);
+}
+
+.cal-bar
+{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 2px 4px 10px 4px;
+}
+
+.cal-left
+{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.cal-month
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    white-space: nowrap;
+    padding: 6px 0;
+    cursor: pointer;
+}
+
+.cal-month svg
+{
+    flex-shrink: 0;
+    color: var(--muted);
+}
+
+.sub-link.cal-go-today
+{
+    margin: 0;
+}
+
+.cal-go-today .go-left, .cal-go-today.go-back .go-right
+{
+    display: none;
+}
+
+.cal-go-today.go-back .go-left
+{
+    display: inline;
+}
+
+.cal-nav
+{
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+}
+
+@media (max-width: 370px)
+{
+    .cal-go-today .go-right, .cal-go-today.go-back .go-left
+    {
+        display: none;
+    }
+}
+
+.step-button
+{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--muted);
+    padding: 0;
+    cursor: pointer;
+}
+
+.cal-week, .cal-grid
+{
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+}
+
+.cal-week
+{
+    margin-bottom: 2px;
+    color: var(--muted);
+    font-size: 11px;
+    text-align: center;
+}
+
+.cal-week span:nth-child(n+6)
+{
+    color: var(--faint);
+}
+
+.cal-grid
+{
+    touch-action: pan-y;
+}
+
+.cal-day
+{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 56px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    padding: 2px 0 0 0;
+    cursor: pointer;
+}
+
+.cal-num
+{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+}
+
+.cal-num
+{
+    position: relative;
+    z-index: 1;
+}
+
+.cal-cap
+{
+    position: absolute;
+    top: 2px;
+    left: 0;
+    right: 0;
+    height: 30px;
+    background: var(--line);
+}
+
+.cal-cap.cap-start
+{
+    left: calc(50% - 15px);
+    border-radius: 15px 0 0 15px;
+}
+
+.cal-cap.cap-end
+{
+    right: calc(50% - 15px);
+    border-radius: 0 15px 15px 0;
+}
+
+.cal-cap.cap-start.cap-end
+{
+    border-radius: 15px;
+}
+
+.cal-run
+{
+    position: absolute;
+    top: 35px;
+    left: 4px;
+    z-index: 1;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cal-busy .cal-dots
+{
+    position: absolute;
+    z-index: 2;
+    top: 4px;
+    left: calc(50% + 17px);
+    flex-direction: column;
+    gap: 2px;
+    height: auto;
+    margin: 0;
+}
+
+.cal-other
+{
+    color: var(--faint);
+}
+
+.cal-today .cal-num
+{
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+}
+
+.cal-selected:not(.cal-today) .cal-num
+{
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.cal-dots
+{
+    display: flex;
+    gap: 3px;
+    height: 5px;
+    margin-top: 3px;
+}
+
+.cal-dot
+{
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+}
+
+.cal-day-title
+{
+    margin: 18px 4px 8px 4px;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.cal-label
+{
+    margin: 14px 4px 6px 4px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.year-switch
+{
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.month-grid
+{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 4px 4px 8px 4px;
+}
+
+.month-grid button
+{
+    height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.month-grid .month-now
+{
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.month-grid .month-open
+{
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+}
+
+.busy-row:not(.task-heat)
+{
+    background: var(--block);
+}
+
+.busy-row .task-title
+{
+    color: var(--muted);
+}
+
+.label-field
+{
+    width: 150px;
+}
+
+.switch-row
+{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.switch
+{
+    position: relative;
+    flex-shrink: 0;
+    width: 44px;
+    height: 26px;
+    border: none;
+    border-radius: 13px;
+    background: var(--line);
+    padding: 0;
+    cursor: pointer;
+}
+
+.switch::after
+{
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transition: left 0.15s;
+}
+
+.switch[aria-pressed="true"]
+{
+    background: var(--accent);
+}
+
+.switch[aria-pressed="true"]::after
+{
+    left: 21px;
+}
+
+.view-tabs
+{
+    margin: 4px 0 6px 0;
+}
+
+.view-tabs button
+{
+    font-size: 13px;
+    padding: 7px 4px;
+}
+
+.bounds-row
+{
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 12px 4px 6px 4px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.bounds-row > span:first-child
+{
+    white-space: nowrap;
+    padding-top: 7px;
+}
+
+.bounds-values
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.value-field.bound
+{
+    width: 54px;
+    font-size: 13px;
+    padding: 4px 4px;
+}
+
+.time-wrap
+{
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.clock-button
+{
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.bounds-row .clock-button
+{
+    width: 26px;
+}
+
+.bound-changed
+{
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.bounds-reset
+{
+    white-space: nowrap;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 13px;
+    padding: 4px 0 4px 6px;
+    cursor: pointer;
+}
+
+.grid-day
+{
+    position: relative;
+    margin-top: 18px;
+}
+
+.grid-hour
+{
+    position: absolute;
+    left: 4px;
+    width: 40px;
+    color: var(--muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    transform: translateY(-50%);
+}
+
+.grid-line
+{
+    position: absolute;
+    left: 48px;
+    right: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.grid-block
+{
+    position: absolute;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    padding: 6px 10px;
+}
+
+.grid-block .task-title
+{
+    font-size: 15px;
+}
+
+.grid-meta
+{
+    display: flex;
+    gap: 10px;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.grid-short
+{
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+}
+
+.grid-short .task-title
+{
+    min-width: 0;
+}
+
+.grid-short .grid-meta
+{
+    flex-shrink: 0;
+    margin: 0 0 0 auto;
+}
+
+.grid-tiny .task-title
+{
+    font-size: 13px;
+}
+
+.grid-busy
+{
+    border-color: var(--block);
+    background: var(--block);
+}
+
+.grid-busy .task-title
+{
+    color: var(--muted);
+}
+
+.grid-free
+{
+    position: absolute;
+    left: 54px;
+    right: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.grid-past
+{
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 48px;
+    right: 0;
+    background: color-mix(in srgb, var(--bg) 40%, transparent);
+    pointer-events: none;
+}
+
+.grid-now
+{
+    position: absolute;
+    z-index: 3;
+    left: 44px;
+    right: 0;
+    height: 2px;
+    background: var(--danger);
+}
+
+.grid-now::before
+{
+    content: "";
+    position: absolute;
+    top: -3px;
+    left: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--danger);
+}
+
+.repeat-custom
+{
+    margin-top: 12px;
+}
+
+.custom-row
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+}
+
+.custom-row > span
+{
+    white-space: nowrap;
+}
+
+.value-field.repeat-every
+{
+    width: 48px;
+}
+
+.custom-units
+{
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+.custom-units button
+{
+    min-width: 0;
+    font-size: 13px;
+    padding: 7px 2px;
+}
+
+.week-chips
+{
+    display: flex;
+    gap: 6px;
+    padding: 0 14px 14px 14px;
+}
+
+.week-chips .chip
+{
+    flex: 1;
+    min-width: 0;
+    padding: 8px 0;
+    text-align: center;
 }
 
 .done-toggle

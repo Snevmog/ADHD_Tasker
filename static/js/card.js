@@ -1,7 +1,7 @@
 //============================================================================
 //Карточка задачи
 
-let backPages = { all: "/all.html", today: "/today.html", archive: "/archive.html" };
+let backPages = { all: "/all.html", today: "/today.html", archive: "/archive.html", calendar: "/calendar.html" };
 let backPage = "/all.html";
 let backName = "all";
 let taskId = null;
@@ -82,13 +82,39 @@ function showPickerTexts()
     showDateText("date_text", dateValue);
     showDateText("deadline_text", deadlineValue);
     document.getElementById("start_row").hidden = dateValue === "";
+    document.getElementById("repeat_row").hidden = dateValue === "" || taskLevel > 0;
     document.getElementById("end_row").hidden = dateValue === "" || times.start === null;
     document.getElementById("deadline_time_row").hidden = deadlineValue === "";
+    showBusyRows();
     document.getElementById("remind_row").hidden = deadlineValue === "";
 
     let error = deadlineError();
     document.getElementById("deadline_error").textContent = error;
     document.getElementById("deadline_error").hidden = error === "";
+}
+
+
+//Строки занятости
+function showBusyRows()
+{
+    let dateValue = document.getElementById("field_date").value;
+    let isBusy = document.getElementById("busy_switch").getAttribute("aria-pressed") === "true";
+    let allDay = isBusy && times.start === null;
+    let until = document.getElementById("field_busy_until");
+    until.min = dateValue;
+    document.getElementById("busy_group").hidden = dateValue === "";
+    document.getElementById("busy_until_row").hidden = !allDay;
+    document.getElementById("busy_label_row").hidden = !allDay;
+    showDateText("busy_until_text", until.value);
+}
+
+
+//Переключение занятости
+function toggleBusy()
+{
+    let button = document.getElementById("busy_switch");
+    button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
+    showBusyRows();
 }
 
 
@@ -192,25 +218,6 @@ function showMessage(text)
     let message = document.getElementById("card_message");
     message.textContent = text;
     message.hidden = text === "";
-}
-
-
-//Время из текста
-function parseTime(text)
-{
-    let parts = text.trim().match(/^(\d{1,2})(?:[:.,\s]?(\d{2})|[:.,\s])?$/);
-    if (parts === null)
-    {
-        return null;
-    }
-
-    let hours = Number(parts[1]);
-    let minutes = Number(parts[2] || 0);
-    if (hours > 23 || minutes > 59)
-    {
-        return null;
-    }
-    return String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0");
 }
 
 
@@ -382,7 +389,8 @@ function openPicker(input)
 //Значения полей
 function readFields()
 {
-    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), checklist: checklistValue(), folder_id: selectedFolder, category_id: selectedCategory, date: document.getElementById("field_date").value || null, time_start: times.start, time_end: times.end, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline, remind_days: remindDays, estimate: estimate };
+    let fields = { title: document.getElementById("field_title").value.trim(), description: document.getElementById("field_description").value.trim(), checklist: checklistValue(), folder_id: selectedFolder, category_id: selectedCategory, date: document.getElementById("field_date").value || null, time_start: times.start, time_end: times.end, deadline_date: document.getElementById("field_deadline_date").value || null, deadline_time: times.deadline, remind_days: remindDays, estimate: estimate, is_busy: document.getElementById("busy_switch").getAttribute("aria-pressed") === "true", busy_until: document.getElementById("field_busy_until").value || null, busy_label: document.getElementById("field_busy_label").value.trim() };
+    Object.assign(fields, repeatFields());
 
     if (fields.date === null)
     {
@@ -396,6 +404,20 @@ function readFields()
     {
         fields.deadline_time = null;
         fields.remind_days = null;
+    }
+    if (fields.date === null)
+    {
+        fields.is_busy = false;
+        fields.repeat_unit = "";
+    }
+    if (!fields.is_busy || fields.time_start !== null)
+    {
+        fields.busy_until = null;
+        fields.busy_label = "";
+    }
+    if (fields.busy_until !== null && fields.busy_until <= fields.date)
+    {
+        fields.busy_until = null;
     }
 
     return fields;
@@ -417,6 +439,10 @@ function fillFields(task)
     selectedFolder = task.folder_id;
     selectedCategory = task.category_id || null;
     estimate = task.estimate;
+    fillRepeat(task);
+    document.getElementById("busy_switch").setAttribute("aria-pressed", String(task.is_busy === true));
+    document.getElementById("field_busy_until").value = task.busy_until || "";
+    document.getElementById("field_busy_label").value = task.busy_label || "";
     remindDays = task.remind_days;
     if (remindDays === undefined)
     {
@@ -531,9 +557,17 @@ async function saveTask(nextPage)
                 {
                     oldValue = null;
                 }
-                if (i === "checklist" && oldValue === null)
+                if ((i === "checklist" || i === "busy_label" || i === "repeat_unit" || i === "repeat_days") && oldValue === null)
                 {
                     oldValue = "";
+                }
+                if (i === "repeat_every" && oldValue === null)
+                {
+                    oldValue = 1;
+                }
+                if (i === "is_busy" && oldValue === null)
+                {
+                    oldValue = false;
                 }
                 if (fields[i] !== oldValue)
                 {
@@ -639,6 +673,10 @@ async function startCard()
         {
             document.getElementById("field_date").value = todayString();
         }
+        else if (/^\d{4}-\d{2}-\d{2}$/.test(params.get("date") || ""))
+        {
+            document.getElementById("field_date").value = params.get("date");
+        }
 
         showPickerTexts();
         showEstimate();
@@ -650,6 +688,8 @@ async function startCard()
     await startCategories();
     await startSubtasks();
     startChecklist();
+    startRepeat();
+    showPickerTexts();
     if (originalTask !== null && originalTask.parent_id !== null)
     {
         let parentLink = document.getElementById("card_parent");
@@ -677,6 +717,7 @@ async function startCard()
     for (let i in timeFields)
     {
         let field = document.getElementById(timeFields[i]);
+        addClockButton(field);
         field.addEventListener("input", function (event)
         {
             readTimeField(i, event);
@@ -736,7 +777,11 @@ async function startCard()
             return;
         }
 
-        if (!document.getElementById("category_sheet").hidden)
+        if (!document.getElementById("repeat_sheet").hidden)
+        {
+            toggleRepeatSheet(false);
+        }
+        else if (!document.getElementById("category_sheet").hidden)
         {
             closeCategorySheet();
         }
@@ -750,6 +795,7 @@ async function startCard()
         }
     });
     document.getElementById("delete_button").addEventListener("click", removeTask);
+    document.getElementById("busy_switch").addEventListener("click", toggleBusy);
 }
 
 

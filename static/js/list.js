@@ -5,6 +5,7 @@ let allTasks = [];
 let listFolders = [];
 let expandedTasks = [];
 let listBack = "all";
+let shownDay = null;
 let toggledSections = [];
 let sectionsKey = "open_sections";
 let sectionsClosed = [];
@@ -167,6 +168,20 @@ function folderLabel(folder)
 }
 
 
+//Дни занятости текстом
+function busyDays(task)
+{
+    let first = task.date.split("-");
+    let last = task.busy_until.split("-");
+    let text = Number(first[2]) + "–" + Number(last[2]) + " " + monthShort[Number(last[1]) - 1];
+    if (first[1] !== last[1])
+    {
+        text = Number(first[2]) + " " + monthShort[Number(first[1]) - 1] + " – " + Number(last[2]) + " " + monthShort[Number(last[1]) - 1];
+    }
+    return text;
+}
+
+
 //Вторая строка задачи
 function taskMeta(task, level)
 {
@@ -184,12 +199,21 @@ function taskMeta(task, level)
         }
     }
 
-    if (!task.is_done && task.date !== null && task.date >= todayString() && listBack !== "today")
+    let manyDays = busyAllDay(task) && task.busy_until !== null && task.busy_until !== undefined && task.busy_until > task.date;
+    if (manyDays)
+    {
+        parts.push(metaPart("date", busyDays(task)));
+    }
+    else if (busyAllDay(task) && task.date === shownDay)
+    {
+        parts.push(metaPart("date", "весь день"));
+    }
+    else if (!task.is_done && task.date !== null && task.date >= todayString() && listBack !== "today" && task.date !== shownDay)
     {
         parts.push(metaPart("date", "на " + shortDate(task.date)));
     }
 
-    if (!task.is_done && task.date !== null && task.date < todayString())
+    if (!task.is_done && task.date !== null && task.date < todayString() && !manyDays)
     {
         let day = shortDate(task.date);
         if (day === "вчера")
@@ -200,6 +224,11 @@ function taskMeta(task, level)
         {
             parts.push(metaPart("date", "была на " + day));
         }
+    }
+
+    if (isRepeating(task) && !task.is_done)
+    {
+        parts.push(metaPart("repeat", repeatText(task.repeat_unit, task.repeat_every, task.repeat_days)));
     }
 
     let children = childrenOf(task.id);
@@ -228,6 +257,13 @@ function taskMeta(task, level)
     {
         parts.push(metaPart("deadline", shortDate(child.deadline_date) + " → " + deadlineText(task)));
     }
+    else if (own !== null && listBack === "calendar" && task.deadline_date === shownDay)
+    {
+        if (task.deadline_time !== null)
+        {
+            parts.push(metaPart("deadline", "до " + task.deadline_time));
+        }
+    }
     else if (own !== null)
     {
         parts.push(metaPart("deadline", deadlineLabel(task)));
@@ -237,7 +273,7 @@ function taskMeta(task, level)
         parts.push(metaPart("deadline", deadlineLabel(child)));
     }
 
-    if (level === 0 && task.is_done && listBack !== "today")
+    if (level === 0 && task.is_done && listBack !== "today" && listBack !== "calendar")
     {
         parts.push(metaPart("done", "закрыта " + shortDate(dayString(doneTime(task)))));
     }
@@ -253,7 +289,9 @@ function taskMeta(task, level)
         });
         if (folder !== undefined)
         {
-            line.append(folderLabel(folder));
+            let part = metaPart("folder", folder.name);
+            part.querySelector("svg").style.color = folder.color;
+            line.append(part);
         }
     }
 
@@ -326,6 +364,7 @@ function taskRows(task, level)
     row.className = "row task-row list-row task-level-" + level;
     row.dataset.id = task.id;
     row.classList.toggle("task-done", task.is_done);
+    row.classList.toggle("busy-row", task.is_busy === true && !task.is_done);
 
     let heat = rowHeat(task);
     if (heat !== null)
@@ -340,7 +379,17 @@ function taskRows(task, level)
     check.setAttribute("aria-label", "Выполнено");
     check.addEventListener("click", async function ()
     {
-        await setTaskDone(task.id, !task.is_done);
+        if (task.repeatOn !== undefined)
+        {
+            await closeRepeat(allTasks.find(function (item)
+            {
+                return item.id === task.id;
+            }), task.repeatOn);
+        }
+        else
+        {
+            await setTaskDone(task.id, !task.is_done);
+        }
         await showList();
     });
 
@@ -362,7 +411,7 @@ function taskRows(task, level)
     }
     row.append(check, link);
 
-    if (listBack === "today" && level === 0 && task.date === todayString() && task.time_start !== null)
+    if (level === 0 && task.date === shownDay && task.time_start !== null)
     {
         let time = document.createElement("span");
         time.className = "time-column";

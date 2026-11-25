@@ -43,6 +43,12 @@
             <div class="row"><span>Версия</span><span class="row-value" id="info_version"></span></div>
         </div>
 
+        <div class="section-title">Мой день</div>
+        <div class="list">
+            <div class="row value-row"><span>Встаю</span><input type="text" inputmode="numeric" class="value-field" id="field_day_start" placeholder="08:00" maxlength="5" autocomplete="off" aria-label="Встаю"></div>
+            <div class="row value-row"><span>Ложусь</span><input type="text" inputmode="numeric" class="value-field" id="field_day_end" placeholder="23:00" maxlength="5" autocomplete="off" aria-label="Ложусь"></div>
+        </div>
+
         <div class="section-title">Тема</div>
         <div class="segmented" id="theme_switch">
             <button type="button" data-theme-value="light">Светлая</button>
@@ -80,6 +86,7 @@
 <script src="/js/db.js"></script>
 <script src="/js/sync.js"></script>
 <script src="/js/common.js"></script>
+<script src="/js/tasks.js"></script>
 <script src="/js/more.js"></script>
 </body>
 </html>
