@@ -2,7 +2,7 @@
 //База на устройстве
 
 let databaseName = "adhd_tasker";
-let databaseVersion = 6;
+let databaseVersion = 7;
 let database = null;
 
 
@@ -51,6 +51,10 @@ function openDatabase()
             if (oldVersion < 6)
             {
                 newDatabase.createObjectStore("money_operations", { keyPath: "id" });
+            }
+            if (oldVersion < 7)
+            {
+                newDatabase.createObjectStore("money_reserves", { keyPath: "id" });
             }
         };
 

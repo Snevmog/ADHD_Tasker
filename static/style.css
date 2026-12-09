@@ -2350,6 +2350,11 @@ input:focus-visible, textarea:focus-visible
     border-bottom: none;
 }
 
+.money-item.row-button
+{
+    display: block;
+}
+
 .money-head
 {
     display: flex;
@@ -2385,7 +2390,7 @@ a.row-button
     text-decoration: none;
 }
 
-.money-rows > .row:last-child
+.money-rows > .row:last-child, .money-rows > .money-item:last-child
 {
     border-bottom: 1px solid var(--line);
 }

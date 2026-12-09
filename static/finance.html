@@ -39,6 +39,12 @@
             <div class="section-title">Категории</div>
             <div class="list" id="category_bars"></div>
 
+            <div class="section-title">Резервы</div>
+            <div class="list">
+                <div class="money-rows" id="reserve_bars"></div>
+                <button type="button" class="row row-button money-add" id="add_reserve">+ Резерв</button>
+            </div>
+
             <div class="section-title">Запас</div>
             <div class="list">
                 <div class="row"><span>Осталось с прошлых месяцев</span><span class="money-value" id="left_over"></span></div>
@@ -109,7 +115,7 @@
                 <div class="folder-chips" id="expense_subcategories"></div>
             </div>
             <div class="list money-sheet-list">
-                <div class="row switch-row" id="expense_left_row"><span id="expense_left_title">Из «Осталось»</span><button type="button" class="switch" id="expense_left" aria-pressed="false" aria-labelledby="expense_left_title"></button></div>
+                <button type="button" class="row row-button picker-row" id="expense_source_row"><span>Откуда</span><span class="row-value money-field-box" id="expense_source"></span></button>
                 <button type="button" class="row row-button picker-row" id="expense_account_row"><span>Счёт</span><span class="row-value money-field-box" id="expense_account"></span></button>
             </div>
         </div>
@@ -124,6 +130,27 @@
         </div>
         <div class="form-message" data-type="error" id="operation_message" hidden></div>
         <button type="button" class="delete-button" id="operation_delete" hidden>Удалить</button>
+    </div>
+</div>
+
+<div class="sheet-backdrop" id="reserve_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="reserve_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="reserve_cancel">Отмена</button>
+            <div class="card-title" id="reserve_title">Новый резерв</div>
+            <button type="button" class="header-link header-link-main" id="reserve_done">Сохранить</button>
+        </div>
+        <div class="card task-text"><input type="text" class="task-title-field" id="reserve_name" placeholder="Название, например шины" maxlength="40" autocomplete="off"></div>
+        <div class="list money-sheet-list">
+            <div class="row"><span>Сколько нужно</span><input type="text" inputmode="decimal" class="value-field money-field" id="reserve_goal" autocomplete="off" aria-label="Сколько нужно"></div>
+            <div class="row" id="reserve_now_row"><span>Сейчас в резерве</span><span class="money-value" id="reserve_now"></span></div>
+        </div>
+        <div class="list money-sheet-list" id="reserve_actions">
+            <button type="button" class="row row-button money-add" id="reserve_put">Положить</button>
+            <button type="button" class="row row-button money-add" id="reserve_spend">Потратить</button>
+        </div>
+        <div class="form-message" data-type="error" id="reserve_message" hidden></div>
+        <button type="button" class="delete-button" id="reserve_delete" hidden>Удалить резерв</button>
     </div>
 </div>
 

@@ -397,9 +397,73 @@ function categoriesFree(categories, operations)
 
 
 //Осталось с прошлых месяцев
-function leftOver(categories, accounts, operations)
+function leftOver(categories, accounts, reserves, operations)
 {
-    return accountsTotal(accountsOfKind(accounts, ""), operations) - categoriesFree(categories, operations);
+    return accountsTotal(accountsOfKind(accounts, ""), operations) - categoriesFree(categories, operations) - reservesTotal(reserves, operations);
+}
+
+
+
+//============================================================================
+//Резервы
+
+//Все резервы
+async function getReserves()
+{
+    let list = (await dbGetAll("money_reserves")).filter(function (item)
+    {
+        return !item.is_deleted;
+    });
+    list.sort(function (a, b)
+    {
+        return a.created_at - b.created_at;
+    });
+    return list;
+}
+
+
+//Новый резерв
+async function createReserve(fields)
+{
+    let record = Object.assign({ name: "", goal: 0, is_deleted: false, created_at: Date.now() }, fields);
+    return await saveChanges("money_reserves", newId(), record);
+}
+
+
+//Изменение резерва
+async function updateReserve(id, changes)
+{
+    return await saveChanges("money_reserves", id, changes);
+}
+
+
+//Деньги в резерве
+function reserveMoney(reserve, operations)
+{
+    let money = 0;
+    let ref = "reserve:" + reserve.id;
+    for (let i of operations)
+    {
+        if ((i.kind === "expense" || i.kind === "transfer") && i.source === ref)
+        {
+            money -= i.amount;
+        }
+        if (i.kind === "transfer" && i.target === ref)
+        {
+            money += i.amount;
+        }
+    }
+    return money;
+}
+
+
+//Деньги во всех резервах
+function reservesTotal(reserves, operations)
+{
+    return sumOf(reserves, function (reserve)
+    {
+        return reserveMoney(reserve, operations);
+    });
 }
 
 
