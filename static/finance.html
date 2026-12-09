@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Финансы · ADHD_Tasker</title>
+    <title>Финансы – ADHD_Tasker</title>
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="/icons/icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,7 +28,7 @@
             <div class="list" id="start_steps"></div>
         </div>
 
-        <div id="money_overview" hidden>
+        <div class="money-overview" id="money_overview" hidden>
             <div class="money-total">
                 <div class="money-label">Свободно в этом месяце</div>
                 <div class="money-big" id="month_free"></div>
@@ -41,12 +41,15 @@
             <div class="list">
                 <div class="row"><span>Осталось с прошлых месяцев</span><span class="money-value" id="left_over"></span></div>
                 <div class="row money-faint" id="untouchable_row"><span>Неприкасаемое</span><span class="money-value" id="untouchable_total"></span></div>
+                <div class="row money-faint" id="uncounted_row"><span>Не учитывается</span><span class="money-value" id="uncounted_total"></span></div>
             </div>
 
             <div class="list money-more">
                 <a class="row row-button" href="/accounts.html"><span>Счета</span><span class="row-value">›</span></a>
                 <a class="row row-button" href="/budget.html"><span>Зарплата и категории</span><span class="row-value">›</span></a>
             </div>
+
+            <button type="button" class="add-button" id="add_operation" aria-label="Новый доход"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
         </div>
     </main>
 
@@ -60,11 +63,42 @@
             <button type="button" class="header-link header-link-main" id="start_done">Готово</button>
         </div>
         <div class="list" id="start_fields"></div>
-        <div class="list money-sheet-list">
-            <div class="row"><span>Неприкасаемое</span><input type="text" inputmode="decimal" class="value-field money-field" id="start_untouchable" autocomplete="off" aria-label="Неприкасаемое"></div>
-        </div>
         <div class="money-sum" id="start_left_box" hidden><span>Пойдёт в «Осталось»</span><span id="start_left_over"></span></div>
         <div class="form-message" data-type="error" id="start_message" hidden></div>
+    </div>
+</div>
+
+<div class="sheet-backdrop" id="income_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="income_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="income_cancel">Отмена</button>
+            <div class="card-title" id="income_title">Доход</div>
+            <button type="button" class="header-link header-link-main" id="income_done">Сохранить</button>
+        </div>
+        <div class="list">
+            <div class="row"><span>Сумма</span><input type="text" inputmode="decimal" class="value-field money-field" id="income_amount" autocomplete="off" aria-label="Сумма"></div>
+            <div class="row"><div class="segmented money-kind" id="income_kind"><button type="button" data-kind="salary">Зарплата</button><button type="button" data-kind="extra">Подработка</button></div></div>
+            <button type="button" class="row row-button picker-row" id="income_account_row"><span>Счёт</span><span class="row-value money-field-box" id="income_account"></span></button>
+        </div>
+        <div class="list money-sheet-list">
+            <div class="row"><input type="text" class="money-note-field" id="income_note" placeholder="Подпись, например аванс" maxlength="100" autocomplete="off" aria-label="Подпись"></div>
+        </div>
+        <div class="section-title">Разложится</div>
+        <div class="list" id="income_parts">
+            <div class="row" id="income_left_row"><span>В «Осталось»</span><span class="money-field-text" id="income_left"></span></div>
+        </div>
+        <div class="form-message" data-type="error" id="income_message" hidden></div>
+    </div>
+</div>
+
+<div class="sheet-backdrop" id="account_pick" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="account_pick_title">
+        <div class="card-header sheet-header">
+            <span></span>
+            <div class="card-title" id="account_pick_title">Счёт</div>
+            <span></span>
+        </div>
+        <div class="list" id="account_pick_list"></div>
     </div>
 </div>
 

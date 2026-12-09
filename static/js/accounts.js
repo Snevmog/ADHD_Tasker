@@ -2,6 +2,7 @@
 //Счета
 
 let accounts = [];
+let operations = [];
 let editedAccount = null;
 let moneyStarted = false;
 
@@ -22,7 +23,7 @@ function accountRow(account)
     right.className = "money-right";
     let value = document.createElement("span");
     value.className = "money-value";
-    value.textContent = moneyText(accountBalance(account));
+    value.textContent = moneyText(accountBalance(account, operations));
     let arrow = document.createElement("span");
     arrow.className = "row-value";
     arrow.textContent = "›";
@@ -41,16 +42,22 @@ function accountRow(account)
 async function showAccounts()
 {
     accounts = await getAccounts();
+    operations = await getOperations();
     moneyStarted = (await getMoneySettings()).is_started;
-    let list = document.getElementById("account_list");
-    list.replaceChildren();
-    for (let i of accounts)
+    for (let i of [["", "account_list"], ["untouchable", "untouchable_list"], ["uncounted", "uncounted_list"]])
     {
-        list.append(accountRow(i));
+        let list = document.getElementById(i[1]);
+        list.replaceChildren();
+        for (let j of accountsOfKind(accounts, i[0]))
+        {
+            list.append(accountRow(j));
+        }
     }
+    document.getElementById("untouchable_box").hidden = document.getElementById("untouchable_list").children.length === 0;
+    document.getElementById("uncounted_box").hidden = document.getElementById("uncounted_list").children.length === 0;
 
     document.getElementById("accounts_total_box").hidden = accounts.length === 0;
-    document.getElementById("accounts_total").textContent = moneyText(sumOf(accounts, accountBalance));
+    document.getElementById("accounts_total").textContent = moneyText(accountsTotal(countedAccounts(accounts), operations));
 }
 
 
@@ -69,17 +76,46 @@ function openAccountSheet(account)
     {
         title = "Счёт";
         name = account.name;
-        balance = accountBalance(account);
+        balance = accountBalance(account, operations);
     }
 
     document.getElementById("account_title").textContent = title;
     document.getElementById("account_name").value = name;
     document.getElementById("account_balance").value = moneyText(balance);
-    document.getElementById("account_hint").hidden = account !== null || !moneyStarted;
+    let kind = "";
+    if (account !== null)
+    {
+        kind = account.kind || "";
+    }
+    document.getElementById("account_untouchable").setAttribute("aria-pressed", String(kind === "untouchable"));
+    document.getElementById("account_uncounted").setAttribute("aria-pressed", String(kind === "uncounted"));
+    showAccountHint();
     document.getElementById("account_delete").hidden = account === null;
     document.getElementById("account_message").hidden = true;
     document.getElementById("account_sheet").hidden = false;
     document.getElementById("account_name").focus();
+}
+
+
+//Вид счёта по переключателям
+function chosenKind()
+{
+    if (document.getElementById("account_untouchable").getAttribute("aria-pressed") === "true")
+    {
+        return "untouchable";
+    }
+    if (document.getElementById("account_uncounted").getAttribute("aria-pressed") === "true")
+    {
+        return "uncounted";
+    }
+    return "";
+}
+
+
+//Подсказка про «Осталось» у нового счёта
+function showAccountHint()
+{
+    document.getElementById("account_hint").hidden = editedAccount !== null || !moneyStarted || chosenKind() !== "";
 }
 
 
@@ -129,14 +165,14 @@ async function saveAccount()
         return;
     }
 
-    let fields = { name: name, start_balance: balance };
+    let fields = { name: name, start_balance: balance, kind: chosenKind() };
     if (editedAccount === null)
     {
         await createAccount(fields);
     }
     else
     {
-        fields.start_balance = editedAccount.start_balance + balance - accountBalance(editedAccount);
+        fields.start_balance = editedAccount.start_balance + balance - accountBalance(editedAccount, operations);
         await updateAccount(editedAccount.id, fields);
     }
 
@@ -190,6 +226,19 @@ for (let i of document.querySelectorAll("#account_sheet input"))
             event.preventDefault();
             saveAccount();
         }
+    });
+}
+for (let i of document.querySelectorAll("#account_sheet .switch"))
+{
+    i.addEventListener("click", function ()
+    {
+        let pressed = i.getAttribute("aria-pressed") !== "true";
+        for (let j of document.querySelectorAll("#account_sheet .switch"))
+        {
+            j.setAttribute("aria-pressed", "false");
+        }
+        i.setAttribute("aria-pressed", String(pressed));
+        showAccountHint();
     });
 }
 document.getElementById("account_balance").addEventListener("focus", function ()

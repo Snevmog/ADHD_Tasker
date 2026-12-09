@@ -237,21 +237,6 @@ body
     cursor: pointer;
 }
 
-.logout-button
-{
-    display: block;
-    width: 100%;
-    margin-top: 22px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    color: var(--danger);
-    font: inherit;
-    font-size: 15px;
-    padding: 10px 12px;
-    cursor: pointer;
-}
-
 /*============================================================================
   Переключатель
 */
@@ -2330,6 +2315,7 @@ input:focus-visible, textarea:focus-visible
 
 .money-of
 {
+    margin-left: 6px;
     font-size: 13px;
     color: var(--faint);
     font-variant-numeric: tabular-nums;
@@ -2470,6 +2456,62 @@ a.row-button
 .money-sheet-list
 {
     margin-top: 12px;
+}
+
+.segmented + .money-sheet-list
+{
+    margin-top: 12px;
+}
+
+.money-kind
+{
+    flex: 1;
+}
+
+.picker-row .row-value.money-field-box
+{
+    width: 112px;
+    min-width: 112px;
+    flex-shrink: 0;
+}
+
+.money-note-field
+{
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    padding: 4px 0;
+}
+
+.money-note-field::placeholder
+{
+    color: var(--faint);
+}
+
+.money-field-text
+{
+    width: 112px;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    padding: 4px 8px;
+}
+
+.money-overview
+{
+    padding-bottom: 72px;
+}
+
+button.add-button
+{
+    border: none;
+    padding: 0;
+    cursor: pointer;
 }
 
 .money-name-button

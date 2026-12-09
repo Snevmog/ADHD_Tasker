@@ -109,9 +109,9 @@ async function getMoneySettings()
     });
     if (records.length === 0)
     {
-        return { id: null, salary: 0, untouchable: 0, is_started: false };
+        return { id: null, salary: 0, is_started: false };
     }
-    return Object.assign({ salary: 0, untouchable: 0, is_started: false }, records[0]);
+    return Object.assign({ salary: 0, is_started: false }, records[0]);
 }
 
 
@@ -121,7 +121,7 @@ async function saveMoneySettings(changes)
     let settings = await getMoneySettings();
     if (settings.id === null)
     {
-        let record = Object.assign({ salary: 0, untouchable: 0, is_started: false, is_deleted: false, created_at: Date.now() }, changes);
+        let record = Object.assign({ salary: 0, is_started: false, is_deleted: false, created_at: Date.now() }, changes);
         return await saveChanges("money_settings", newId(), record);
     }
     return await saveChanges("money_settings", settings.id, changes);
@@ -194,9 +194,62 @@ async function deleteMoneyCategory(id)
 
 
 //Свободно в категории
-function categoryLeft(category)
+function categoryLeft(category, parts)
 {
-    return category.start_left;
+    if (parts === null)
+    {
+        return category.start_left;
+    }
+    return categoryBase(category, parts);
+}
+
+
+//Сколько положено в категорию в этом месяце
+function categoryBase(category, parts)
+{
+    if (parts === null)
+    {
+        return category.plan;
+    }
+    if (parts[category.id] === undefined)
+    {
+        return 0;
+    }
+    return parts[category.id];
+}
+
+
+//Раскладка зарплаты по плану
+function planParts(categories, amount)
+{
+    let total = sumOf(categories, function (category)
+    {
+        return category.plan;
+    });
+    let parts = {};
+    let rest = amount;
+    for (let i of categories)
+    {
+        parts[i.id] = i.plan;
+        if (amount < total)
+        {
+            parts[i.id] = Math.floor(i.plan * amount / total);
+        }
+        rest -= parts[i.id];
+    }
+
+    if (amount < total)
+    {
+        for (let i of categories)
+        {
+            if (rest > 0 && i.plan > 0)
+            {
+                parts[i.id] += 1;
+                rest -= 1;
+            }
+        }
+    }
+    return parts;
 }
 
 
@@ -222,7 +275,7 @@ async function getAccounts()
 //Новый счёт
 async function createAccount(fields)
 {
-    let record = Object.assign({ name: "", start_balance: 0, is_deleted: false, created_at: Date.now() }, fields);
+    let record = Object.assign({ name: "", start_balance: 0, kind: "", is_deleted: false, created_at: Date.now() }, fields);
     return await saveChanges("accounts", newId(), record);
 }
 
@@ -235,9 +288,27 @@ async function updateAccount(id, changes)
 
 
 //Деньги на счёте
-function accountBalance(account)
+function accountBalance(account, operations)
 {
-    return account.start_balance;
+    let balance = account.start_balance;
+    for (let i of operations)
+    {
+        if (i.account_id === account.id && (i.kind === "salary" || i.kind === "extra"))
+        {
+            balance += i.amount;
+        }
+    }
+    return balance;
+}
+
+
+//Деньги на всех счетах
+function accountsTotal(accounts, operations)
+{
+    return sumOf(accounts, function (account)
+    {
+        return accountBalance(account, operations);
+    });
 }
 
 
@@ -253,8 +324,80 @@ function sumOf(list, getValue)
 }
 
 
-//Осталось с прошлых месяцев
-function leftOver(categories, accounts, untouchable)
+//Счета одного вида
+function accountsOfKind(accounts, kind)
 {
-    return sumOf(accounts, accountBalance) - untouchable - sumOf(topCategories(categories), categoryLeft);
+    return accounts.filter(function (account)
+    {
+        return (account.kind || "") === kind;
+    });
+}
+
+
+//Счета в общем балансе
+function countedAccounts(accounts)
+{
+    return accounts.filter(function (account)
+    {
+        return account.kind !== "uncounted";
+    });
+}
+
+
+//Свободно во всех категориях
+function categoriesFree(categories, parts)
+{
+    return sumOf(topCategories(categories), function (category)
+    {
+        return categoryLeft(category, parts);
+    });
+}
+
+
+//Осталось с прошлых месяцев
+function leftOver(categories, accounts, operations)
+{
+    return accountsTotal(accountsOfKind(accounts, ""), operations) - categoriesFree(categories, salaryParts(operations));
+}
+
+
+
+//============================================================================
+//Операции
+
+//Все операции
+async function getOperations()
+{
+    let list = (await dbGetAll("money_operations")).filter(function (item)
+    {
+        return !item.is_deleted;
+    });
+    list.sort(function (a, b)
+    {
+        return a.created_at - b.created_at;
+    });
+    return list;
+}
+
+
+//Новая операция
+async function createOperation(fields)
+{
+    let record = Object.assign({ kind: "", amount: 0, account_id: null, parts: "", note: "", is_deleted: false, created_at: Date.now() }, fields);
+    return await saveChanges("money_operations", newId(), record);
+}
+
+
+//Раскладка последней основной зарплаты
+function salaryParts(operations)
+{
+    let parts = null;
+    for (let i of operations)
+    {
+        if (i.kind === "salary")
+        {
+            parts = JSON.parse(i.parts);
+        }
+    }
+    return parts;
 }

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Счета · ADHD_Tasker</title>
+    <title>Счета – ADHD_Tasker</title>
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="/icons/icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -35,6 +35,16 @@
             <div class="money-rows" id="account_list"></div>
             <button type="button" class="row row-button money-add" id="add_account">+ Счёт</button>
         </div>
+
+        <div id="untouchable_box" hidden>
+            <div class="section-title">Неприкасаемые</div>
+            <div class="list money-rows" id="untouchable_list"></div>
+        </div>
+
+        <div id="uncounted_box" hidden>
+            <div class="section-title">Не учитываются</div>
+            <div class="list money-rows" id="uncounted_list"></div>
+        </div>
     </main>
 
 </div>
@@ -49,6 +59,8 @@
         <div class="card task-text"><input type="text" class="task-title-field" id="account_name" placeholder="Название, например Т-банк" maxlength="40" autocomplete="off"></div>
         <div class="list money-sheet-list">
             <div class="row"><span>Сейчас на счёте</span><input type="text" inputmode="decimal" class="value-field money-field" id="account_balance" autocomplete="off" aria-label="Сейчас на счёте"></div>
+            <div class="row switch-row"><span id="account_untouchable_title">Неприкасаемый</span><button type="button" class="switch" id="account_untouchable" aria-pressed="false" aria-labelledby="account_untouchable_title"></button></div>
+            <div class="row switch-row"><span id="account_uncounted_title">Не учитывать в общем балансе</span><button type="button" class="switch" id="account_uncounted" aria-pressed="false" aria-labelledby="account_uncounted_title"></button></div>
         </div>
         <div class="money-sum" id="account_hint" hidden><span>Эти деньги попадут в «Осталось»</span></div>
         <div class="form-message" data-type="error" id="account_message" hidden></div>
