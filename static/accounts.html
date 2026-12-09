@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Счета · ADHD_Tasker</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icons/icon-180.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Tasker">
+    <meta name="theme-color" content="#F6F7F9">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body data-page="finance">
+<div class="page">
+
+    <header class="page-header">
+        <div>
+            <h1>Счета</h1>
+        </div>
+        <div class="network" id="network_status"><span class="network-dot"></span><span class="network-text">…</span></div>
+    </header>
+
+    <main class="page-content">
+        <a href="/finance.html" class="sub-link nav-link archive-back"><svg width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"></path></svg><span>Финансы</span></a>
+
+        <div class="money-total" id="accounts_total_box" hidden>
+            <div class="money-label">Всего на счетах</div>
+            <div class="money-big" id="accounts_total"></div>
+        </div>
+
+        <div class="section-title">Счета</div>
+        <div class="list">
+            <div class="money-rows" id="account_list"></div>
+            <button type="button" class="row row-button money-add" id="add_account">+ Счёт</button>
+        </div>
+    </main>
+
+</div>
+
+<div class="sheet-backdrop" id="account_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="account_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="account_cancel">Отмена</button>
+            <div class="card-title" id="account_title">Новый счёт</div>
+            <button type="button" class="header-link header-link-main" id="account_done">Сохранить</button>
+        </div>
+        <div class="card task-text"><input type="text" class="task-title-field" id="account_name" placeholder="Название, например Т-банк" maxlength="40" autocomplete="off"></div>
+        <div class="list money-sheet-list">
+            <div class="row"><span>Сейчас на счёте</span><input type="text" inputmode="decimal" class="value-field money-field" id="account_balance" autocomplete="off" aria-label="Сейчас на счёте"></div>
+        </div>
+        <div class="money-sum" id="account_hint" hidden><span>Эти деньги попадут в «Осталось»</span></div>
+        <div class="form-message" data-type="error" id="account_message" hidden></div>
+        <button type="button" class="delete-button" id="account_delete" hidden>Удалить счёт</button>
+    </div>
+</div>
+
+<nav class="bottom-nav" id="bottom_menu"></nav>
+
+<script src="/js/db.js"></script>
+<script src="/js/sync.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/tasks.js"></script>
+<script src="/js/money.js"></script>
+<script src="/js/accounts.js"></script>
+</body>
+</html>

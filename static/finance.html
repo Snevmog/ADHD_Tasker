@@ -18,15 +18,54 @@
     <header class="page-header">
         <div>
             <h1>Финансы</h1>
-            <div class="subtitle"></div>
         </div>
         <div class="network" id="network_status"><span class="network-dot"></span><span class="network-text">…</span></div>
     </header>
 
     <main class="page-content">
-        <div class="empty">Сильно постараюсь здесь сделать счета и резервы (по возможности)</div>
+        <div id="money_start" hidden>
+            <div class="money-hint">Чтобы начать, заполните по порядку</div>
+            <div class="list" id="start_steps"></div>
+        </div>
+
+        <div id="money_overview" hidden>
+            <div class="money-total">
+                <div class="money-label">Свободно в этом месяце</div>
+                <div class="money-big" id="month_free"></div>
+            </div>
+
+            <div class="section-title">Категории</div>
+            <div class="list" id="category_bars"></div>
+
+            <div class="section-title">Запас</div>
+            <div class="list">
+                <div class="row"><span>Осталось с прошлых месяцев</span><span class="money-value" id="left_over"></span></div>
+                <div class="row money-faint" id="untouchable_row"><span>Неприкасаемое</span><span class="money-value" id="untouchable_total"></span></div>
+            </div>
+
+            <div class="list money-more">
+                <a class="row row-button" href="/accounts.html"><span>Счета</span><span class="row-value">›</span></a>
+                <a class="row row-button" href="/budget.html"><span>Зарплата и категории</span><span class="row-value">›</span></a>
+            </div>
+        </div>
     </main>
 
+</div>
+
+<div class="sheet-backdrop" id="start_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="start_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="start_cancel">Отмена</button>
+            <div class="card-title" id="start_title">Сколько сейчас</div>
+            <button type="button" class="header-link header-link-main" id="start_done">Готово</button>
+        </div>
+        <div class="list" id="start_fields"></div>
+        <div class="list money-sheet-list">
+            <div class="row"><span>Неприкасаемое</span><input type="text" inputmode="decimal" class="value-field money-field" id="start_untouchable" autocomplete="off" aria-label="Неприкасаемое"></div>
+        </div>
+        <div class="money-sum" id="start_left_box" hidden><span>Пойдёт в «Осталось»</span><span id="start_left_over"></span></div>
+        <div class="form-message" data-type="error" id="start_message" hidden></div>
+    </div>
 </div>
 
 <nav class="bottom-nav" id="bottom_menu"></nav>
@@ -34,5 +73,8 @@
 <script src="/js/db.js"></script>
 <script src="/js/sync.js"></script>
 <script src="/js/common.js"></script>
+<script src="/js/tasks.js"></script>
+<script src="/js/money.js"></script>
+<script src="/js/finance.js"></script>
 </body>
 </html>

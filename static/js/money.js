@@ -1,0 +1,260 @@
+//============================================================================
+//Суммы
+
+//Разряды числа
+function groupDigits(number)
+{
+    return String(number).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+
+//Сумма с копейками
+function moneyText(kopecks)
+{
+    let sign = "";
+    if (kopecks < 0)
+    {
+        sign = "−";
+    }
+    let amount = Math.abs(kopecks);
+    return sign + groupDigits(Math.floor(amount / 100)) + "," + String(amount % 100).padStart(2, "0");
+}
+
+
+//Сумма без нулевых копеек
+function moneyShort(kopecks)
+{
+    if (kopecks % 100 !== 0)
+    {
+        return moneyText(kopecks);
+    }
+
+    let sign = "";
+    if (kopecks < 0)
+    {
+        sign = "−";
+    }
+    return sign + groupDigits(Math.abs(kopecks) / 100);
+}
+
+
+//Сумма из текста
+function parseMoney(text)
+{
+    let value = text.replace(/[\s  ]/g, "").replace(",", ".");
+    if (!/^\d{1,11}(\.\d{1,2})?$/.test(value))
+    {
+        return null;
+    }
+    return Math.round(Number(value) * 100);
+}
+
+
+//Поле суммы
+function startMoneyField(field, onSave)
+{
+    field.addEventListener("focus", function ()
+    {
+        field.select();
+    });
+    field.addEventListener("keydown", function (event)
+    {
+        if (event.key === "Enter")
+        {
+            event.preventDefault();
+            field.blur();
+        }
+    });
+    field.addEventListener("change", function ()
+    {
+        let kopecks = parseMoney(field.value);
+        if (kopecks === null)
+        {
+            field.value = field.dataset.saved;
+            return;
+        }
+        field.value = moneyText(kopecks);
+        field.dataset.saved = field.value;
+        onSave(kopecks);
+    });
+}
+
+
+//Значение в поле суммы
+function fillMoneyField(field, kopecks)
+{
+    if (document.activeElement === field)
+    {
+        return;
+    }
+    field.value = moneyText(kopecks);
+    field.dataset.saved = field.value;
+}
+
+
+
+//============================================================================
+//Зарплата
+
+//Настройка денег
+async function getMoneySettings()
+{
+    let records = (await dbGetAll("money_settings")).filter(function (item)
+    {
+        return !item.is_deleted;
+    });
+    records.sort(function (a, b)
+    {
+        return a.created_at - b.created_at;
+    });
+    if (records.length === 0)
+    {
+        return { id: null, salary: 0, untouchable: 0, is_started: false };
+    }
+    return Object.assign({ salary: 0, untouchable: 0, is_started: false }, records[0]);
+}
+
+
+//Сохранение настройки денег
+async function saveMoneySettings(changes)
+{
+    let settings = await getMoneySettings();
+    if (settings.id === null)
+    {
+        let record = Object.assign({ salary: 0, untouchable: 0, is_started: false, is_deleted: false, created_at: Date.now() }, changes);
+        return await saveChanges("money_settings", newId(), record);
+    }
+    return await saveChanges("money_settings", settings.id, changes);
+}
+
+
+
+//============================================================================
+//Категории денег
+
+//Все категории и подкатегории
+async function getMoneyCategories()
+{
+    let list = (await dbGetAll("money_categories")).filter(function (item)
+    {
+        return !item.is_deleted;
+    });
+    list.sort(function (a, b)
+    {
+        return a.created_at - b.created_at;
+    });
+    return list;
+}
+
+
+//Только категории
+function topCategories(list)
+{
+    return list.filter(function (item)
+    {
+        return item.parent_id === null;
+    });
+}
+
+
+//Подкатегории категории
+function subcategoriesOf(list, id)
+{
+    return list.filter(function (item)
+    {
+        return item.parent_id === id;
+    });
+}
+
+
+//Новая категория или подкатегория
+async function createMoneyCategory(name, parentId, plan)
+{
+    let record = { name: name, parent_id: parentId, plan: plan, start_left: 0, is_deleted: false, created_at: Date.now() };
+    return await saveChanges("money_categories", newId(), record);
+}
+
+
+//Изменение категории
+async function updateMoneyCategory(id, changes)
+{
+    return await saveChanges("money_categories", id, changes);
+}
+
+
+//Удаление категории с подкатегориями
+async function deleteMoneyCategory(id)
+{
+    for (let i of subcategoriesOf(await getMoneyCategories(), id))
+    {
+        await saveChanges("money_categories", i.id, { is_deleted: true });
+    }
+    await saveChanges("money_categories", id, { is_deleted: true });
+}
+
+
+//Свободно в категории
+function categoryLeft(category)
+{
+    return category.start_left;
+}
+
+
+
+//============================================================================
+//Счета
+
+//Все счета
+async function getAccounts()
+{
+    let list = (await dbGetAll("accounts")).filter(function (item)
+    {
+        return !item.is_deleted;
+    });
+    list.sort(function (a, b)
+    {
+        return a.created_at - b.created_at;
+    });
+    return list;
+}
+
+
+//Новый счёт
+async function createAccount(fields)
+{
+    let record = Object.assign({ name: "", start_balance: 0, is_deleted: false, created_at: Date.now() }, fields);
+    return await saveChanges("accounts", newId(), record);
+}
+
+
+//Изменение счёта
+async function updateAccount(id, changes)
+{
+    return await saveChanges("accounts", id, changes);
+}
+
+
+//Деньги на счёте
+function accountBalance(account)
+{
+    return account.start_balance;
+}
+
+
+//Сумма по списку
+function sumOf(list, getValue)
+{
+    let total = 0;
+    for (let i of list)
+    {
+        total += getValue(i);
+    }
+    return total;
+}
+
+
+//Осталось с прошлых месяцев
+function leftOver(categories, accounts, untouchable)
+{
+    return sumOf(accounts, accountBalance) - untouchable - sumOf(topCategories(categories), categoryLeft);
+}

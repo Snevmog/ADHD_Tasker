@@ -77,7 +77,9 @@ migration_11 = ["CREATE TABLE days (id TEXT PRIMARY KEY, user_id INTEGER NOT NUL
 
 migration_12 = ["ALTER TABLE tasks ADD COLUMN repeat_unit TEXT NOT NULL DEFAULT ''", "ALTER TABLE tasks ADD COLUMN repeat_every INTEGER NOT NULL DEFAULT 1", "ALTER TABLE tasks ADD COLUMN repeat_days TEXT NOT NULL DEFAULT ''", "ALTER TABLE tasks ADD COLUMN repeat_skip TEXT NOT NULL DEFAULT ''"] # повторы
 
-migrations = [migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8, migration_9, migration_10, migration_11, migration_12]
+migration_13 = ["CREATE TABLE money_categories (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL DEFAULT '', parent_id TEXT, plan INTEGER NOT NULL DEFAULT 0, start_left INTEGER NOT NULL DEFAULT 0, is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE TABLE accounts (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL DEFAULT '', start_balance INTEGER NOT NULL DEFAULT 0, is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE TABLE money_settings (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, salary INTEGER NOT NULL DEFAULT 0, untouchable INTEGER NOT NULL DEFAULT 0, is_started INTEGER NOT NULL DEFAULT 0, is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE INDEX money_categories_user_seq ON money_categories (user_id, seq)", "CREATE INDEX accounts_user_seq ON accounts (user_id, seq)", "CREATE INDEX money_settings_user_seq ON money_settings (user_id, seq)"] # категории денег, счета, зарплата
+
+migrations = [migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8, migration_9, migration_10, migration_11, migration_12, migration_13]
 
 connection = open_database()
 database_version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -211,8 +213,11 @@ task_fields = {"title": "text", "description": "text", "checklist": "text", "fol
 folder_fields = {"name": "text", "color": "color", "category_id": "id", "is_deleted": "bool", "created_at": "number"}
 category_fields = {"name": "text", "is_deleted": "bool", "created_at": "number"}
 day_fields = {"date": "date", "day_start": "time", "day_end": "time", "is_deleted": "bool", "created_at": "number"}
-sync_tables = {"tasks": task_fields, "folders": folder_fields, "categories": category_fields, "days": day_fields}
-bool_fields = ["is_done", "is_deleted", "is_busy"]
+money_category_fields = {"name": "text", "parent_id": "id", "plan": "number", "start_left": "number", "is_deleted": "bool", "created_at": "number"}
+account_fields = {"name": "text", "start_balance": "number", "is_deleted": "bool", "created_at": "number"}
+money_settings_fields = {"salary": "number", "untouchable": "number", "is_started": "bool", "is_deleted": "bool", "created_at": "number"}
+sync_tables = {"tasks": task_fields, "folders": folder_fields, "categories": category_fields, "days": day_fields, "money_categories": money_category_fields, "accounts": account_fields, "money_settings": money_settings_fields}
+bool_fields = ["is_done", "is_deleted", "is_busy", "is_started"]
 
 
 def value_is_valid(kind, value):

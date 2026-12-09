@@ -2298,3 +2298,216 @@ input:focus-visible, textarea:focus-visible
     outline: 2px solid var(--accent);
     outline-offset: -2px;
 }
+
+/*============================================================================
+  Финансы
+*/
+
+.money-total
+{
+    margin: 8px 4px 0 4px;
+}
+
+.money-label
+{
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.money-big
+{
+    font-size: 26px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.money-value
+{
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+}
+
+.money-of
+{
+    font-size: 13px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+}
+
+.money-minus
+{
+    color: var(--danger);
+}
+
+.money-faint
+{
+    color: var(--faint);
+}
+
+.money-name
+{
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.money-item
+{
+    padding: 10px 12px 12px 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.money-item:last-child
+{
+    border-bottom: none;
+}
+
+.money-head
+{
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.money-bar
+{
+    height: 4px;
+    margin-top: 8px;
+    border-radius: 2px;
+    background: var(--block);
+    overflow: hidden;
+}
+
+.money-bar span
+{
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+.money-more
+{
+    margin-top: 22px;
+}
+
+a.row-button
+{
+    text-decoration: none;
+}
+
+.money-rows > .row:last-child
+{
+    border-bottom: 1px solid var(--line);
+}
+
+.money-hint
+{
+    color: var(--muted);
+    text-align: center;
+    padding: 24px 16px 8px 16px;
+}
+
+.money-step
+{
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+}
+
+.money-step-num
+{
+    width: 16px;
+    flex-shrink: 0;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+}
+
+.money-step-done
+{
+    align-self: center;
+    height: 16px;
+    color: var(--accent);
+}
+
+.money-sum
+{
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 8px 13px 0 13px;
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.value-field.money-field
+{
+    width: 112px;
+    flex-shrink: 0;
+}
+
+.money-block + .money-block, .money-categories + .money-block
+{
+    margin-top: 8px;
+}
+
+.money-categories:empty + .money-block
+{
+    margin-top: 0;
+}
+
+.money-add
+{
+    color: var(--accent);
+    padding: 10px 12px;
+}
+
+.money-sheet-list
+{
+    margin-top: 12px;
+}
+
+.money-name-button
+{
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.money-right
+{
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.money-share
+{
+    font-size: 13px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+}
+
+.money-chips
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 2px 12px 12px 12px;
+}
