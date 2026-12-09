@@ -28,7 +28,9 @@
             <div class="list" id="start_steps"></div>
         </div>
 
-        <div class="money-overview" id="money_overview" hidden>
+        <div class="segmented view-tabs" id="finance_tabs" hidden><button type="button" data-tab="overview">Обзор</button><button type="button" data-tab="history">История</button></div>
+
+        <div class="money-tab" id="money_overview" hidden>
             <div class="money-total">
                 <div class="money-label">Свободно в этом месяце</div>
                 <div class="money-big" id="month_free"></div>
@@ -48,9 +50,22 @@
                 <a class="row row-button" href="/accounts.html"><span>Счета</span><span class="row-value">›</span></a>
                 <a class="row row-button" href="/budget.html"><span>Зарплата и категории</span><span class="row-value">›</span></a>
             </div>
-
-            <button type="button" class="add-button" id="add_operation" aria-label="Новый доход"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
         </div>
+
+        <div class="money-tab" id="money_history" hidden>
+            <div class="filter-chips">
+                <button type="button" class="chip folder-pick" id="history_filter" aria-haspopup="dialog"></button>
+                <button type="button" class="chip folder-pick" id="history_dates" aria-haspopup="dialog"></button>
+            </div>
+            <div class="money-totals" id="history_totals" hidden>
+                <div class="money-total" id="history_income_box"><div class="money-label">Пришло</div><div class="money-big" id="history_income"></div></div>
+                <div class="money-total" id="history_spent_box"><div class="money-label">Потрачено</div><div class="money-big" id="history_spent"></div></div>
+            </div>
+            <div id="history_list"></div>
+            <div class="empty" id="history_empty" hidden></div>
+        </div>
+
+        <button type="button" class="add-button" id="add_operation" aria-label="Новая операция" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
     </main>
 
 </div>
@@ -68,37 +83,86 @@
     </div>
 </div>
 
-<div class="sheet-backdrop" id="income_sheet" hidden>
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="income_title">
+<div class="sheet-backdrop" id="operation_sheet" hidden>
+    <div class="sheet operation-sheet" role="dialog" aria-modal="true" aria-labelledby="operation_title">
         <div class="card-header sheet-header">
-            <button type="button" class="header-link" id="income_cancel">Отмена</button>
-            <div class="card-title" id="income_title">Доход</div>
-            <button type="button" class="header-link header-link-main" id="income_done">Сохранить</button>
+            <button type="button" class="header-link" id="operation_cancel">Отмена</button>
+            <div class="card-title" id="operation_title">Новая операция</div>
+            <button type="button" class="header-link header-link-main" id="operation_done">Сохранить</button>
         </div>
+        <div class="segmented operation-kind" id="operation_kind"><button type="button" data-kind="expense">Трата</button><button type="button" data-kind="income">Доход</button><button type="button" data-kind="transfer">Перевод</button></div>
         <div class="list">
-            <div class="row"><span>Сумма</span><input type="text" inputmode="decimal" class="value-field money-field" id="income_amount" autocomplete="off" aria-label="Сумма"></div>
-            <div class="row"><div class="segmented money-kind" id="income_kind"><button type="button" data-kind="salary">Зарплата</button><button type="button" data-kind="extra">Подработка</button></div></div>
+            <div class="row"><span>Сумма</span><input type="text" inputmode="decimal" class="value-field money-field" id="operation_amount" autocomplete="off" aria-label="Сумма"></div>
+            <div class="row" id="income_kind_row"><div class="segmented money-kind" id="income_kind"><button type="button" data-kind="salary">Зарплата</button><button type="button" data-kind="extra">Подработка</button></div></div>
             <button type="button" class="row row-button picker-row" id="income_account_row"><span>Счёт</span><span class="row-value money-field-box" id="income_account"></span></button>
+            <button type="button" class="row row-button picker-row" id="transfer_source_row"><span>Откуда</span><span class="row-value money-field-box" id="transfer_source"></span></button>
+            <button type="button" class="row row-button picker-row" id="transfer_target_row"><span>Куда</span><span class="row-value money-field-box" id="transfer_target"></span></button>
+            <button type="button" class="row row-button picker-row" id="transfer_account_row"><span id="transfer_account_title">Со счёта</span><span class="row-value money-field-box" id="transfer_account"></span></button>
+        </div>
+        <div id="expense_fields">
+            <div class="money-chips-block">
+                <div class="folder-head"><span class="folder-title">Категория</span></div>
+                <div class="folder-chips" id="expense_categories"></div>
+            </div>
+            <div class="money-chips-block" id="expense_sub_block">
+                <div class="folder-head"><span class="folder-title">Подкатегория</span></div>
+                <div class="folder-chips" id="expense_subcategories"></div>
+            </div>
+            <div class="list money-sheet-list">
+                <div class="row switch-row" id="expense_left_row"><span id="expense_left_title">Из «Осталось»</span><button type="button" class="switch" id="expense_left" aria-pressed="false" aria-labelledby="expense_left_title"></button></div>
+                <button type="button" class="row row-button picker-row" id="expense_account_row"><span>Счёт</span><span class="row-value money-field-box" id="expense_account"></span></button>
+            </div>
         </div>
         <div class="list money-sheet-list">
-            <div class="row"><input type="text" class="money-note-field" id="income_note" placeholder="Подпись, например аванс" maxlength="100" autocomplete="off" aria-label="Подпись"></div>
+            <div class="row"><input type="text" class="money-note-field" id="operation_note" maxlength="100" autocomplete="off" aria-label="Подпись"></div>
         </div>
-        <div class="section-title">Разложится</div>
-        <div class="list" id="income_parts">
-            <div class="row" id="income_left_row"><span>В «Осталось»</span><span class="money-field-text" id="income_left"></span></div>
+        <div id="income_parts_block">
+            <div class="section-title">Разложится</div>
+            <div class="list" id="income_parts">
+                <div class="row" id="income_left_row"><span>В «Осталось»</span><span class="money-field-text" id="income_left"></span></div>
+            </div>
         </div>
-        <div class="form-message" data-type="error" id="income_message" hidden></div>
+        <div class="form-message" data-type="error" id="operation_message" hidden></div>
+        <button type="button" class="delete-button" id="operation_delete" hidden>Удалить</button>
     </div>
 </div>
 
-<div class="sheet-backdrop" id="account_pick" hidden>
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="account_pick_title">
+<div class="sheet-backdrop" id="pick_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pick_title">
         <div class="card-header sheet-header">
             <span></span>
-            <div class="card-title" id="account_pick_title">Счёт</div>
+            <div class="card-title" id="pick_title"></div>
             <span></span>
         </div>
-        <div class="list" id="account_pick_list"></div>
+        <div id="pick_lists"></div>
+    </div>
+</div>
+
+<div class="sheet-backdrop" id="filter_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="filter_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="filter_reset">Сбросить</button>
+            <div class="card-title" id="filter_title">Операции</div>
+            <button type="button" class="header-link header-link-main" id="filter_done">Готово</button>
+        </div>
+        <div id="filter_lists"></div>
+    </div>
+</div>
+
+<div class="sheet-backdrop" id="date_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dates_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="dates_reset">Сбросить</button>
+            <div class="card-title" id="dates_title">Период</div>
+            <button type="button" class="header-link header-link-main" id="dates_done">Готово</button>
+        </div>
+        <div class="list">
+            <button type="button" class="row row-button filter-row" id="dates_salary"><span>С последней зарплаты</span><span class="filter-check" id="dates_salary_check"></span></button>
+        </div>
+        <div class="list money-sheet-list">
+            <div class="row picker-row"><span>С</span><span class="row-value" id="date_from_text">–</span><input type="date" class="hidden-picker" id="date_from" aria-label="С какого дня"></div>
+            <div class="row picker-row"><span>По</span><span class="row-value" id="date_to_text">–</span><input type="date" class="hidden-picker" id="date_to" aria-label="По какой день"></div>
+        </div>
     </div>
 </div>
 

@@ -194,13 +194,31 @@ async function deleteMoneyCategory(id)
 
 
 //Свободно в категории
-function categoryLeft(category, parts)
+function categoryLeft(category, operations)
 {
-    if (parts === null)
+    let salary = lastSalary(operations);
+    let left = category.start_left;
+    if (salary !== null)
     {
-        return category.start_left;
+        left = categoryBase(category, JSON.parse(salary.parts));
     }
-    return categoryBase(category, parts);
+
+    let ref = "category:" + category.id;
+    for (let i of operations)
+    {
+        if (salary === null || i.created_at > salary.created_at)
+        {
+            if ((i.kind === "expense" || i.kind === "transfer") && i.source === ref)
+            {
+                left -= i.amount;
+            }
+            if (i.kind === "transfer" && i.target === ref)
+            {
+                left += i.amount;
+            }
+        }
+    }
+    return left;
 }
 
 
@@ -291,11 +309,35 @@ async function updateAccount(id, changes)
 function accountBalance(account, operations)
 {
     let balance = account.start_balance;
+    let ref = "account:" + account.id;
     for (let i of operations)
     {
         if (i.account_id === account.id && (i.kind === "salary" || i.kind === "extra"))
         {
             balance += i.amount;
+        }
+        if (i.account_id === account.id && i.kind === "expense")
+        {
+            balance -= i.amount;
+        }
+        if (i.kind === "transfer")
+        {
+            if (i.source === ref)
+            {
+                balance -= i.amount;
+            }
+            if (i.target === ref)
+            {
+                balance += i.amount;
+            }
+            if (i.account_id === account.id && i.target.startsWith("account:"))
+            {
+                balance -= i.amount;
+            }
+            if (i.account_id === account.id && !i.target.startsWith("account:"))
+            {
+                balance += i.amount;
+            }
         }
     }
     return balance;
@@ -345,11 +387,11 @@ function countedAccounts(accounts)
 
 
 //Свободно во всех категориях
-function categoriesFree(categories, parts)
+function categoriesFree(categories, operations)
 {
     return sumOf(topCategories(categories), function (category)
     {
-        return categoryLeft(category, parts);
+        return categoryLeft(category, operations);
     });
 }
 
@@ -357,7 +399,7 @@ function categoriesFree(categories, parts)
 //Осталось с прошлых месяцев
 function leftOver(categories, accounts, operations)
 {
-    return accountsTotal(accountsOfKind(accounts, ""), operations) - categoriesFree(categories, salaryParts(operations));
+    return accountsTotal(accountsOfKind(accounts, ""), operations) - categoriesFree(categories, operations);
 }
 
 
@@ -383,21 +425,40 @@ async function getOperations()
 //Новая операция
 async function createOperation(fields)
 {
-    let record = Object.assign({ kind: "", amount: 0, account_id: null, parts: "", note: "", is_deleted: false, created_at: Date.now() }, fields);
+    let record = Object.assign({ kind: "", amount: 0, account_id: null, category_id: null, subcategory_id: null, source: "", target: "", parts: "", note: "", is_deleted: false, created_at: Date.now() }, fields);
     return await saveChanges("money_operations", newId(), record);
+}
+
+
+//Изменение операции
+async function updateOperation(id, changes)
+{
+    return await saveChanges("money_operations", id, changes);
+}
+
+
+//Последняя основная зарплата
+function lastSalary(operations)
+{
+    let salary = null;
+    for (let i of operations)
+    {
+        if (i.kind === "salary")
+        {
+            salary = i;
+        }
+    }
+    return salary;
 }
 
 
 //Раскладка последней основной зарплаты
 function salaryParts(operations)
 {
-    let parts = null;
-    for (let i of operations)
+    let salary = lastSalary(operations);
+    if (salary === null)
     {
-        if (i.kind === "salary")
-        {
-            parts = JSON.parse(i.parts);
-        }
+        return null;
     }
-    return parts;
+    return JSON.parse(salary.parts);
 }

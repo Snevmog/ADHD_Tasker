@@ -107,6 +107,19 @@ function shortDate(text)
 }
 
 
+//Дата для кнопки
+function rangeDate(text)
+{
+    let parts = text.split("-");
+    let result = Number(parts[2]) + " " + monthShort[Number(parts[1]) - 1];
+    if (Number(parts[0]) !== new Date().getFullYear())
+    {
+        result = result + " " + parts[0];
+    }
+    return result;
+}
+
+
 //Форма слова по числу
 function wordForm(number, one, few, many)
 {

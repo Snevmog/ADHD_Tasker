@@ -2473,6 +2473,9 @@ a.row-button
     width: 112px;
     min-width: 112px;
     flex-shrink: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .money-note-field
@@ -2502,9 +2505,52 @@ a.row-button
     padding: 4px 8px;
 }
 
-.money-overview
+.money-tab
 {
     padding-bottom: 72px;
+}
+
+.operation-kind
+{
+    margin-bottom: 12px;
+}
+
+.operation-sheet .value-field.money-field, .operation-sheet .picker-row .row-value.money-field-box, .operation-sheet .money-field-text
+{
+    width: 140px;
+    min-width: 140px;
+}
+
+.money-totals
+{
+    display: flex;
+    gap: 32px;
+}
+
+.money-op
+{
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.money-op-title
+{
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.money-link
+{
+    margin-left: 6px;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 13px;
+    padding: 0;
+    cursor: pointer;
 }
 
 button.add-button
