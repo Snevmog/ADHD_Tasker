@@ -63,9 +63,15 @@
                 <button type="button" class="chip folder-pick" id="history_filter" aria-haspopup="dialog"></button>
                 <button type="button" class="chip folder-pick" id="history_dates" aria-haspopup="dialog"></button>
             </div>
-            <div class="money-totals" id="history_totals" hidden>
-                <div class="money-total" id="history_income_box"><div class="money-label">Пришло</div><div class="money-big" id="history_income"></div></div>
-                <div class="money-total" id="history_spent_box"><div class="money-label">Потрачено</div><div class="money-big" id="history_spent"></div></div>
+            <div id="history_head">
+                <div class="money-totals" id="history_totals" hidden>
+                    <div class="money-total" id="history_income_box"><div class="money-label">Пришло</div><div class="money-big" id="history_income"></div></div>
+                    <div class="money-total" id="history_spent_box"><div class="money-label">Потрачено</div><div class="money-big" id="history_spent"></div></div>
+                </div>
+                <div class="list money-chart" id="chart_box" hidden>
+                    <button type="button" class="row row-button chart-toggle" id="chart_toggle" aria-expanded="false"><span id="chart_title"></span><span class="row-value chart-arrow"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></span></button>
+                    <div id="chart_bars"></div>
+                </div>
             </div>
             <div id="history_list"></div>
             <div class="empty" id="history_empty" hidden></div>

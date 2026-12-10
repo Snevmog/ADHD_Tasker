@@ -124,9 +124,10 @@ function startStep(number, title, isDone, onClick)
 function showStart(settings)
 {
     let categories = topCategories(moneyCategories);
+    let firstDone = categories.length > 0 && settings.salary > 0;
     let steps = document.getElementById("start_steps");
     steps.replaceChildren();
-    steps.append(startStep(1, "Зарплата и категории", categories.length > 0 && settings.salary > 0, function ()
+    steps.append(startStep(1, "Зарплата и категории", firstDone, function ()
     {
         location.href = "/budget.html";
     }));
@@ -134,15 +135,10 @@ function showStart(settings)
     {
         location.href = "/accounts.html";
     }));
-    steps.append(startStep(3, "Сколько сейчас", false, function ()
-    {
-        if (categories.length === 0)
-        {
-            location.href = "/budget.html";
-            return;
-        }
-        openStartSheet();
-    }));
+    let third = startStep(3, "Сколько сейчас", false, openStartSheet);
+    third.disabled = !firstDone;
+    third.classList.toggle("money-faint", !firstDone);
+    steps.append(third);
 }
 
 
@@ -364,6 +360,8 @@ async function saveStart()
 let historyFilter = [];
 let historyFrom = "";
 let historyTo = "";
+let historySub = "";
+let chartOpen = false;
 
 
 
@@ -486,7 +484,7 @@ function operationRow(operation)
     name.textContent = title;
     let line = document.createElement("span");
     line.className = "task-meta";
-    line.textContent = meta.join(", ");
+    line.textContent = meta.join(", ").replace(/-/g, "\u2011");
     text.append(name, line);
     let value = document.createElement("span");
     value.className = "money-value";
@@ -519,7 +517,17 @@ function matchesFilter(operation)
             return false;
         }
     }
+    if (historySub !== "" && operation.kind === "expense" && (operation.subcategory_id || "none") !== historySub)
+    {
+        return false;
+    }
+    return inPeriod(operation);
+}
 
+
+//Попадает ли операция в период
+function inPeriod(operation)
+{
     let day = dayString(operation.created_at);
     if (historyFrom !== "" && day < historyFrom)
     {
@@ -576,6 +584,10 @@ function showFilterChip()
         {
             names.push(i.name);
         }
+    }
+    if (chartCategory() !== null && historySub !== "")
+    {
+        names.push(lowerFirst(subName(historySub)));
     }
     if (historyFilter.includes("income"))
     {
@@ -653,6 +665,221 @@ function showDatesChip()
 }
 
 
+//Первая буква строчная
+function lowerFirst(text)
+{
+    if (text.length > 1 && text[1] === text[1].toLowerCase())
+    {
+        return text[0].toLowerCase() + text.slice(1);
+    }
+    return text;
+}
+
+
+//Название подкатегории в графике
+function subName(key)
+{
+    if (key === "none")
+    {
+        return "Без подкатегории";
+    }
+    return nameOf(key);
+}
+
+
+//Категория, открытая в графике
+function chartCategory()
+{
+    if (historyFilter.length !== 1)
+    {
+        return null;
+    }
+    for (let i of topCategories(moneyCategories))
+    {
+        if (i.id === historyFilter[0])
+        {
+            return i;
+        }
+    }
+    return null;
+}
+
+
+//Полоска графика
+function chartBar(name, amount, max, mark, onClick)
+{
+    let item = document.createElement("button");
+    item.type = "button";
+    item.className = "row-button money-item";
+    let head = document.createElement("div");
+    head.className = "money-head";
+    let title = document.createElement("span");
+    title.className = "money-name";
+    title.textContent = name;
+    let right = document.createElement("span");
+    right.className = "money-right";
+    let value = document.createElement("span");
+    value.className = "money-value";
+    value.textContent = moneyText(amount);
+    right.append(value);
+    if (mark === "arrow")
+    {
+        let arrow = document.createElement("span");
+        arrow.className = "row-value";
+        arrow.textContent = "›";
+        right.append(arrow);
+    }
+    if (mark === "check")
+    {
+        let check = document.createElement("span");
+        check.className = "filter-check";
+        check.innerHTML = checkIcon;
+        right.append(check);
+    }
+    head.append(title, right);
+
+    let bar = document.createElement("div");
+    bar.className = "money-bar";
+    let fill = document.createElement("span");
+    fill.style.width = amount / max * 100 + "%";
+    bar.append(fill);
+    item.append(head, bar);
+    item.addEventListener("click", onClick);
+    return item;
+}
+
+
+//Суммы трат за период
+function chartSums(keyOf)
+{
+    let sums = {};
+    let keys = [];
+    for (let i of moneyOperations)
+    {
+        if (i.kind !== "expense" || !inPeriod(i))
+        {
+            continue;
+        }
+        let key = keyOf(i);
+        if (key === null)
+        {
+            continue;
+        }
+        if (sums[key] === undefined)
+        {
+            sums[key] = 0;
+            keys.push(key);
+        }
+        sums[key] += i.amount;
+    }
+    keys.sort(function (a, b)
+    {
+        return sums[b] - sums[a];
+    });
+    return [sums, keys];
+}
+
+
+//График трат
+function showChart()
+{
+    let box = document.getElementById("chart_box");
+    let ids = topCategories(moneyCategories).map(function (item)
+    {
+        return item.id;
+    });
+    let chosen = historyFilter.filter(function (key)
+    {
+        return ids.includes(key);
+    });
+    let [sums, keys] = chartSums(function (operation)
+    {
+        return operation.category_id;
+    });
+    box.hidden = keys.length === 0 || (historyFilter.length > 0 && chosen.length === 0);
+    document.getElementById("history_head").classList.toggle("money-plate", !box.hidden);
+    if (box.hidden)
+    {
+        return;
+    }
+
+    document.getElementById("chart_title").textContent = "Траты по категориям";
+    box.classList.toggle("chart-open", chartOpen);
+    document.getElementById("chart_toggle").setAttribute("aria-expanded", String(chartOpen));
+    let bars = document.getElementById("chart_bars");
+    bars.replaceChildren();
+    bars.hidden = !chartOpen;
+    let category = chartCategory();
+    for (let i of keys)
+    {
+        let mark = "arrow";
+        if (chosen.includes(i))
+        {
+            mark = "check";
+        }
+        let bar = chartBar(nameOf(i), sums[i], sums[keys[0]], mark, function ()
+        {
+            if (mark === "check")
+            {
+                historyFilter = historyFilter.filter(function (key)
+                {
+                    return key !== i;
+                });
+            }
+            else
+            {
+                historyFilter = [i];
+            }
+            historySub = "";
+            showHistory();
+        });
+        bar.classList.toggle("chart-dim", chosen.length > 0 && mark !== "check");
+        bars.append(bar);
+        if (category !== null && category.id === i && subcategoriesOf(moneyCategories, i).length > 0)
+        {
+            showChartSubs(bars, i, sums[i]);
+        }
+    }
+}
+
+
+//Подкатегории в графике
+function showChartSubs(bars, categoryId, total)
+{
+    let [sums, keys] = chartSums(function (operation)
+    {
+        if (operation.category_id !== categoryId)
+        {
+            return null;
+        }
+        return operation.subcategory_id || "none";
+    });
+    for (let i of keys)
+    {
+        let mark = "";
+        if (historySub === i)
+        {
+            mark = "check";
+        }
+        let bar = chartBar(subName(i), sums[i], total, mark, function ()
+        {
+            if (mark === "check")
+            {
+                historySub = "";
+            }
+            else
+            {
+                historySub = i;
+            }
+            showHistory();
+        });
+        bar.classList.add("chart-sub");
+        bar.classList.toggle("chart-dim", historySub !== "" && historySub !== i);
+        bars.append(bar);
+    }
+}
+
+
 //Отрисовка истории
 function showHistory()
 {
@@ -691,11 +918,12 @@ function showHistory()
     }
 
     showTotals(operations);
+    showChart();
     showFilterChip();
     showDatesChip();
     try
     {
-        sessionStorage.setItem("finance_history", JSON.stringify([historyFilter, historyFrom, historyTo]));
+        sessionStorage.setItem("finance_history", JSON.stringify([historyFilter, historyFrom, historyTo, historySub, chartOpen]));
     }
     catch (error)
     {
@@ -780,6 +1008,7 @@ function toggleFilter(key)
     {
         historyFilter.push(key);
     }
+    historySub = "";
     showFilterSheet();
     showHistory();
 }
@@ -1754,6 +1983,8 @@ try
     historyFilter = saved[0];
     historyFrom = saved[1];
     historyTo = saved[2];
+    historySub = saved[3] || "";
+    chartOpen = saved[4] === true;
 }
 catch (error)
 {
@@ -1950,6 +2181,11 @@ reserveGoal.addEventListener("change", function ()
 });
 
 document.getElementById("history_filter").addEventListener("click", showFilterSheet);
+document.getElementById("chart_toggle").addEventListener("click", function ()
+{
+    chartOpen = !chartOpen;
+    showHistory();
+});
 document.getElementById("filter_done").addEventListener("click", function ()
 {
     document.getElementById("filter_sheet").hidden = true;
@@ -1957,6 +2193,7 @@ document.getElementById("filter_done").addEventListener("click", function ()
 document.getElementById("filter_reset").addEventListener("click", function ()
 {
     historyFilter = [];
+    historySub = "";
     showFilterSheet();
     showHistory();
 });

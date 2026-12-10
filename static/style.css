@@ -2331,6 +2331,16 @@ input:focus-visible, textarea:focus-visible
     color: var(--faint);
 }
 
+.row-button:disabled
+{
+    cursor: default;
+}
+
+.row-button:disabled .row-value
+{
+    visibility: hidden;
+}
+
 .money-name
 {
     min-width: 0;
@@ -2530,6 +2540,54 @@ a.row-button
 {
     display: flex;
     gap: 32px;
+}
+
+.money-chart
+{
+    margin-top: 16px;
+}
+
+.money-plate
+{
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--block);
+}
+
+.money-plate .money-total
+{
+    margin-top: 0;
+}
+
+.money-plate #history_totals[hidden] + .money-chart
+{
+    margin-top: 0;
+}
+
+.money-item.chart-sub
+{
+    padding-left: 28px;
+}
+
+.money-chart.chart-open .row.chart-toggle
+{
+    border-bottom: 1px solid var(--line);
+}
+
+.chart-arrow
+{
+    display: inline-flex;
+}
+
+.chart-open .chart-arrow svg
+{
+    transform: rotate(180deg);
+}
+
+.chart-dim
+{
+    opacity: 0.45;
 }
 
 .money-op
