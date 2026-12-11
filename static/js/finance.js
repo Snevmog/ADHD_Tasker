@@ -78,14 +78,41 @@ function categoryBar(category, parts)
 //Строка резерва с полоской
 function reserveBar(reserve)
 {
-    let item = document.createElement("button");
-    item.type = "button";
-    item.className = "row-button";
+    let item = document.createElement("div");
+    item.className = "row-button task-level-0";
+    item.dataset.id = reserve.id;
+    item.setAttribute("role", "button");
+    item.tabIndex = 0;
     item.addEventListener("click", function ()
     {
         openReserveSheet(reserve);
     });
-    return fillBar(item, reserve.name, reserveMoney(reserve, moneyOperations), reserve.goal, null);
+    fillBar(item, reserve.name, reserveMoney(reserve, moneyOperations), reserve.goal, null);
+    if (reserve.due_date)
+    {
+        let date = document.createElement("div");
+        date.className = "task-meta";
+        date.textContent = "к " + dueText(reserve.due_date);
+        item.querySelector(".money-head").after(date);
+    }
+    return item;
+}
+
+
+//Сохранение порядка резервов
+async function saveReserveOrder(ids)
+{
+    for (let i = 0; i < ids.length; i++)
+    {
+        let reserve = moneyReserves.find(function (item)
+        {
+            return item.id === ids[i];
+        });
+        if (reserve !== undefined && reserve.list_order !== i + 1)
+        {
+            await updateReserve(reserve.id, { list_order: i + 1 });
+        }
+    }
 }
 
 
@@ -2152,6 +2179,12 @@ function openReserveSheet(reserve)
     }
     showReservePlaces(reserve);
     document.getElementById("reserve_title").textContent = title;
+    document.getElementById("reserve_date").value = "";
+    if (reserve !== null && reserve.due_date)
+    {
+        document.getElementById("reserve_date").value = reserve.due_date;
+    }
+    showReserveDate();
     document.getElementById("reserve_name").value = name;
     document.getElementById("reserve_goal").value = moneyText(goal);
     document.getElementById("reserve_now_row").hidden = reserve === null;
@@ -2159,6 +2192,36 @@ function openReserveSheet(reserve)
     document.getElementById("reserve_delete").hidden = reserve === null;
     document.getElementById("reserve_message").hidden = true;
     document.getElementById("reserve_sheet").hidden = false;
+}
+
+
+//Число, к которому нужен резерв
+function dueText(value)
+{
+    let parts = value.split("-");
+    let date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    let today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let days = Math.round((date - today) / (24 * 60 * 60 * 1000));
+    let text = date.getDate() + " " + monthNames[date.getMonth()];
+    if (date.getFullYear() !== today.getFullYear() && (days < 0 || days > 330))
+    {
+        text = text + " " + date.getFullYear();
+    }
+    return text;
+}
+
+
+//Дата резерва
+function showReserveDate()
+{
+    let value = document.getElementById("reserve_date").value;
+    let text = "–";
+    if (value !== "")
+    {
+        text = dueText(value);
+    }
+    document.getElementById("reserve_date_text").textContent = text;
 }
 
 
@@ -2231,13 +2294,14 @@ async function saveReserve()
         return false;
     }
 
+    let date = document.getElementById("reserve_date").value || null;
     if (editedReserve === null)
     {
-        await createReserve({ name: name, goal: goal });
+        await createReserve({ name: name, goal: goal, due_date: date });
     }
-    else if (name !== editedReserve.name || goal !== editedReserve.goal)
+    else if (name !== editedReserve.name || goal !== editedReserve.goal || date !== (editedReserve.due_date || null))
     {
-        await updateReserve(editedReserve.id, { name: name, goal: goal });
+        await updateReserve(editedReserve.id, { name: name, goal: goal, due_date: date });
     }
     closeReserveSheet();
     await showMoney();
@@ -2514,6 +2578,15 @@ document.getElementById("operation_date").addEventListener("click", function ()
     }
 });
 document.getElementById("operation_date").addEventListener("change", showOperationDate);
+document.getElementById("reserve_date").addEventListener("click", function ()
+{
+    let field = document.getElementById("reserve_date");
+    if (field.showPicker)
+    {
+        field.showPicker();
+    }
+});
+document.getElementById("reserve_date").addEventListener("change", showReserveDate);
 document.getElementById("expense_account_row").addEventListener("click", function ()
 {
     openPick("Счёт", [["", accountRows(moneyAccounts)]], expenseAccount, function (id)
@@ -2693,4 +2766,7 @@ document.addEventListener("keydown", function (event)
 });
 
 window.addEventListener("datachange", showMoney);
+saveOrder = saveReserveOrder;
+redraw = showMoney;
+startSorting(document.getElementById("reserve_bars"));
 showMoney();

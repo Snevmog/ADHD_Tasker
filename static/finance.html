@@ -41,7 +41,7 @@
 
             <div class="section-title">Резервы</div>
             <div class="list">
-                <div class="money-rows" id="reserve_bars"></div>
+                <div class="money-rows sort-list" id="reserve_bars"></div>
                 <button type="button" class="row row-button money-add" id="add_reserve">+ Резерв</button>
             </div>
 
@@ -153,6 +153,7 @@
         <div class="list money-sheet-list">
             <div class="row"><span>Сколько нужно</span><input type="text" inputmode="decimal" class="value-field money-field" id="reserve_goal" autocomplete="off" aria-label="Сколько нужно"></div>
             <div class="row" id="reserve_now_row"><span>Сейчас в резерве</span><span class="money-value" id="reserve_now"></span></div>
+            <div class="row picker-row"><span>К какому числу</span><span class="row-value money-field-box" id="reserve_date_text"></span><input type="date" class="hidden-picker" id="reserve_date" aria-label="К какому числу"></div>
         </div>
         <div id="reserve_places_block" hidden>
             <div class="section-title">Где лежат</div>
@@ -213,6 +214,7 @@
 <script src="/js/common.js"></script>
 <script src="/js/tasks.js"></script>
 <script src="/js/money.js"></script>
+<script src="/js/drag.js"></script>
 <script src="/js/finance.js"></script>
 </body>
 </html>

@@ -279,6 +279,7 @@ for (let i of document.querySelectorAll("#all_tabs button"))
 }
 startFolderFilter();
 saveOrder = saveListOrder;
+redraw = showList;
 orderField = "list_order";
 startSorting(document.getElementById("task_sections"));
 window.addEventListener("pageshow", showList);

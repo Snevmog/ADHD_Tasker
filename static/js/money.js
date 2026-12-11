@@ -401,6 +401,12 @@ async function getReserves()
     });
     list.sort(function (a, b)
     {
+        let first = a.list_order || Infinity;
+        let second = b.list_order || Infinity;
+        if (first !== second)
+        {
+            return first - second;
+        }
         return a.created_at - b.created_at;
     });
     return list;
@@ -410,7 +416,7 @@ async function getReserves()
 //Новый резерв
 async function createReserve(fields)
 {
-    let record = Object.assign({ name: "", goal: 0, is_deleted: false, created_at: Date.now() }, fields);
+    let record = Object.assign({ name: "", goal: 0, due_date: null, list_order: null, is_deleted: false, created_at: Date.now() }, fields);
     return await saveChanges("money_reserves", newId(), record);
 }
 

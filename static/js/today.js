@@ -376,6 +376,7 @@ catch (error)
 doneToggle.addEventListener("click", toggleDone);
 startViewTabs();
 saveOrder = saveTaskOrder;
+redraw = showList;
 startSorting(document.getElementById("today_sections"));
 window.addEventListener("pageshow", showList);
 window.addEventListener("datachange", showList);
