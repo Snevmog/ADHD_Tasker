@@ -3,6 +3,7 @@
 
 let accounts = [];
 let operations = [];
+let reserves = [];
 let editedAccount = null;
 let moneyStarted = false;
 
@@ -18,6 +19,18 @@ function accountRow(account)
     let name = document.createElement("span");
     name.className = "money-name";
     name.textContent = account.name;
+    let reserved = reservedOn(account, reserves, operations);
+    if (reserved !== 0)
+    {
+        let box = document.createElement("span");
+        box.className = "money-op";
+        name.className = "money-op-title";
+        let meta = document.createElement("span");
+        meta.className = "task-meta";
+        meta.textContent = "из них в резервах " + moneyShort(reserved);
+        box.append(name, meta);
+        name = box;
+    }
 
     let right = document.createElement("span");
     right.className = "money-right";
@@ -43,6 +56,7 @@ async function showAccounts()
 {
     accounts = await getAccounts();
     operations = await getOperations();
+    reserves = await getReserves();
     moneyStarted = (await getMoneySettings()).is_started;
     for (let i of [["", "account_list"], ["untouchable", "untouchable_list"], ["uncounted", "uncounted_list"]])
     {

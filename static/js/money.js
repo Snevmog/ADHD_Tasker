@@ -208,14 +208,7 @@ function categoryLeft(category, operations)
     {
         if (salary === null || i.created_at > salary.created_at)
         {
-            if ((i.kind === "expense" || i.kind === "transfer") && i.source === ref)
-            {
-                left -= i.amount;
-            }
-            if (i.kind === "transfer" && i.target === ref)
-            {
-                left += i.amount;
-            }
+            left += partChange(i, ref);
         }
     }
     return left;
@@ -309,10 +302,9 @@ async function updateAccount(id, changes)
 function accountBalance(account, operations)
 {
     let balance = account.start_balance;
-    let ref = "account:" + account.id;
     for (let i of operations)
     {
-        if (i.account_id === account.id && (i.kind === "salary" || i.kind === "extra"))
+        if (i.account_id === account.id && (i.kind === "salary" || i.kind === "extra" || i.kind === "refund"))
         {
             balance += i.amount;
         }
@@ -322,19 +314,12 @@ function accountBalance(account, operations)
         }
         if (i.kind === "transfer")
         {
-            if (i.source === ref)
+            let sides = transferSides(i);
+            if (sides[0] === account.id)
             {
                 balance -= i.amount;
             }
-            if (i.target === ref)
-            {
-                balance += i.amount;
-            }
-            if (i.account_id === account.id && i.target.startsWith("account:"))
-            {
-                balance -= i.amount;
-            }
-            if (i.account_id === account.id && !i.target.startsWith("account:"))
+            if (sides[2] === account.id)
             {
                 balance += i.amount;
             }
@@ -399,7 +384,7 @@ function categoriesFree(categories, operations)
 //Осталось с прошлых месяцев
 function leftOver(categories, accounts, reserves, operations)
 {
-    return accountsTotal(accountsOfKind(accounts, ""), operations) - categoriesFree(categories, operations) - reservesTotal(reserves, operations);
+    return accountsTotal(accountsOfKind(accounts, ""), operations) - categoriesFree(categories, operations) - reservesCounted(reserves, accounts, operations);
 }
 
 
@@ -441,28 +426,156 @@ async function updateReserve(id, changes)
 function reserveMoney(reserve, operations)
 {
     let money = 0;
-    let ref = "reserve:" + reserve.id;
     for (let i of operations)
     {
-        if ((i.kind === "expense" || i.kind === "transfer") && i.source === ref)
-        {
-            money -= i.amount;
-        }
-        if (i.kind === "transfer" && i.target === ref)
-        {
-            money += i.amount;
-        }
+        money += partChange(i, "reserve:" + reserve.id);
     }
     return money;
 }
 
 
-//Деньги во всех резервах
-function reservesTotal(reserves, operations)
+//Откуда и куда перевод: счёт и часть денег с каждой стороны
+function transferSides(operation)
+{
+    let source = operation.source;
+    let target = operation.target;
+    if (operation.account_id && operation.place_id && !source.startsWith("account:") && !target.startsWith("account:"))
+    {
+        return [operation.account_id, source, operation.place_id, target];
+    }
+    let from = "";
+    let to = "";
+    if (source.startsWith("account:"))
+    {
+        from = source.split(":")[1];
+        source = "left";
+    }
+    if (target.startsWith("account:"))
+    {
+        to = target.split(":")[1];
+        target = "left";
+    }
+    if (from === "")
+    {
+        from = operation.place_id || operation.account_id || "";
+    }
+    if (to === "")
+    {
+        to = from;
+        if (target.startsWith("reserve:"))
+        {
+            to = operation.place_id || from;
+        }
+        else if (operation.source.startsWith("account:"))
+        {
+            to = operation.account_id || "";
+        }
+    }
+    return [from, source, to, target];
+}
+
+
+//Насколько операция меняет часть денег
+function partChange(operation, ref)
+{
+    if (operation.kind === "transfer")
+    {
+        let sides = transferSides(operation);
+        let change = 0;
+        if (sides[1] === ref)
+        {
+            change -= operation.amount;
+        }
+        if (sides[3] === ref)
+        {
+            change += operation.amount;
+        }
+        return change;
+    }
+    if (operation.kind === "expense" && operation.source === ref)
+    {
+        return -operation.amount;
+    }
+    if ((operation.kind === "extra" || operation.kind === "refund") && operation.target === ref)
+    {
+        return operation.amount;
+    }
+    return 0;
+}
+
+
+//Где лежат деньги резерва
+function reservePlaces(reserve, operations)
+{
+    let places = {};
+    let ref = "reserve:" + reserve.id;
+    for (let i of operations)
+    {
+        let moves = [];
+        if (i.kind === "transfer")
+        {
+            let sides = transferSides(i);
+            if (sides[1] === ref)
+            {
+                moves.push([sides[0], -i.amount]);
+            }
+            if (sides[3] === ref)
+            {
+                moves.push([sides[2], i.amount]);
+            }
+        }
+        else if (partChange(i, ref) !== 0)
+        {
+            moves.push([i.account_id || "", partChange(i, ref)]);
+        }
+        for (let j of moves)
+        {
+            places[j[0]] = (places[j[0]] || 0) + j[1];
+        }
+    }
+    return places;
+}
+
+
+//Деньги резервов на обычных счетах
+function reservesCounted(reserves, accounts, operations)
+{
+    let total = 0;
+    for (let i of reserves)
+    {
+        let places = reservePlaces(i, operations);
+        for (let id of Object.keys(places))
+        {
+            let account = accounts.find(function (item)
+            {
+                return item.id === id;
+            });
+            if (account === undefined || account.kind === "")
+            {
+                total += places[id];
+            }
+        }
+    }
+    return total;
+}
+
+
+//Деньги на счетах без отложенного в резервы
+function freeTotal(accounts, reserves, operations)
+{
+    return sumOf(accounts, function (account)
+    {
+        return accountBalance(account, operations) - reservedOn(account, reserves, operations);
+    });
+}
+
+
+//Деньги всех резервов на счёте
+function reservedOn(account, reserves, operations)
 {
     return sumOf(reserves, function (reserve)
     {
-        return reserveMoney(reserve, operations);
+        return reservePlaces(reserve, operations)[account.id] || 0;
     });
 }
 

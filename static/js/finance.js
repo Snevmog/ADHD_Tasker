@@ -172,11 +172,11 @@ function showOverview()
     leftValue.classList.toggle("money-minus", left < 0);
 
     let untouchable = accountsOfKind(moneyAccounts, "untouchable");
-    document.getElementById("untouchable_total").textContent = moneyText(accountsTotal(untouchable, moneyOperations));
+    document.getElementById("untouchable_total").textContent = moneyText(freeTotal(untouchable, moneyReserves, moneyOperations));
     document.getElementById("untouchable_row").hidden = untouchable.length === 0;
 
     let uncounted = accountsOfKind(moneyAccounts, "uncounted");
-    document.getElementById("uncounted_total").textContent = moneyText(accountsTotal(uncounted, moneyOperations));
+    document.getElementById("uncounted_total").textContent = moneyText(freeTotal(uncounted, moneyReserves, moneyOperations));
     document.getElementById("uncounted_row").hidden = uncounted.length === 0;
 }
 
@@ -450,7 +450,25 @@ function operationRow(operation)
     }
     else if (operation.kind === "transfer")
     {
-        title = refName(operation.source) + " → " + refName(operation.target);
+        let sides = transferSides(operation);
+        let fromPart = partName(sides[0], sides[1]);
+        let toPart = partName(sides[2], sides[3]);
+        if (sides[0] === sides[2])
+        {
+            title = fromPart + " → " + toPart;
+            if (sides[0] !== "")
+            {
+                meta.push(nameOf(sides[0]));
+            }
+        }
+        else
+        {
+            title = nameOf(sides[0]) + " → " + nameOf(sides[2]);
+            if (fromPart !== toPart)
+            {
+                meta.push(fromPart + " → " + toPart);
+            }
+        }
         meta.push("перевод");
         if (operation.note !== "")
         {
@@ -462,13 +480,29 @@ function operationRow(operation)
         let kindName = "Зарплата";
         if (operation.kind === "extra")
         {
-            kindName = "Подработка";
+            kindName = "Другой доход";
+        }
+        if (operation.kind === "refund")
+        {
+            kindName = "Возврат";
         }
         title = kindName;
         if (operation.note !== "")
         {
             title = operation.note;
             meta.push(kindName);
+        }
+        if (operation.kind === "refund")
+        {
+            meta.push(nameOf(operation.category_id));
+            if (operation.subcategory_id)
+            {
+                meta.push(nameOf(operation.subcategory_id));
+            }
+        }
+        else if (operation.target !== "" && operation.target !== "left")
+        {
+            meta.push("в «" + refName(operation.target) + "»");
         }
         meta.push(nameOf(operation.account_id));
         sum = "+" + sum;
@@ -508,7 +542,7 @@ function matchesFilter(operation)
         {
             key = "income";
         }
-        if (operation.kind === "expense")
+        if (operation.kind === "expense" || operation.kind === "refund")
         {
             key = operation.category_id;
         }
@@ -517,7 +551,7 @@ function matchesFilter(operation)
             return false;
         }
     }
-    if (historySub !== "" && operation.kind === "expense" && (operation.subcategory_id || "none") !== historySub)
+    if (historySub !== "" && (operation.kind === "expense" || operation.kind === "refund") && (operation.subcategory_id || "none") !== historySub)
     {
         return false;
     }
@@ -563,6 +597,10 @@ function showTotals(operations)
         if (i.kind === "expense")
         {
             spent += i.amount;
+        }
+        if (i.kind === "refund")
+        {
+            spent -= i.amount;
         }
     }
 
@@ -756,7 +794,7 @@ function chartSums(keyOf)
     let keys = [];
     for (let i of moneyOperations)
     {
-        if (i.kind !== "expense" || !inPeriod(i))
+        if ((i.kind !== "expense" && i.kind !== "refund") || !inPeriod(i))
         {
             continue;
         }
@@ -770,8 +808,19 @@ function chartSums(keyOf)
             sums[key] = 0;
             keys.push(key);
         }
-        sums[key] += i.amount;
+        if (i.kind === "refund")
+        {
+            sums[key] -= i.amount;
+        }
+        else
+        {
+            sums[key] += i.amount;
+        }
     }
+    keys = keys.filter(function (key)
+    {
+        return sums[key] > 0;
+    });
     keys.sort(function (a, b)
     {
         return sums[b] - sums[a];
@@ -1031,13 +1080,18 @@ let editedOperation = null;
 let operationKind = "expense";
 let incomeKind = "salary";
 let incomeAccount = null;
+let incomeTarget = "left";
+let incomeRefund = false;
+let refundSub = null;
 let expenseAccount = null;
 let expenseCategory = null;
 let expenseSubcategory = null;
 let expenseSource = "category";
-let transferSource = "left";
-let transferTarget = "";
-let transferAccount = null;
+let transferFrom = null;
+let transferFromPart = "left";
+let transferTo = null;
+let transferToPart = "";
+let transferToChosen = false;
 let partsEdited = false;
 let amountEdited = false;
 let accountChosen = false;
@@ -1210,7 +1264,39 @@ function incomeAccounts()
 }
 
 
-//Основная зарплата или подработка
+//Можно ли положить доход в категорию или резерв
+function incomeToPot()
+{
+    let account = accountById(incomeAccount);
+    return incomeKind === "extra" && (account === null || account.kind === "");
+}
+
+
+//Куда другой доход
+function showIncomeTarget()
+{
+    let toPot = incomeToPot();
+    let isCategory = toPot && incomeTarget.startsWith("category:");
+    let subs = [];
+    if (isCategory)
+    {
+        subs = subcategoriesOf(moneyCategories, incomeTarget.split(":")[1]);
+    }
+    document.getElementById("income_target_row").hidden = !toPot;
+    document.getElementById("income_target").textContent = refName(incomeTarget);
+    document.getElementById("refund_row").hidden = !isCategory;
+    document.getElementById("refund_switch").setAttribute("aria-pressed", String(incomeRefund));
+    document.getElementById("refund_sub_row").hidden = !isCategory || !incomeRefund || subs.length === 0;
+    let sub = "–";
+    if (refundSub !== null)
+    {
+        sub = nameOf(refundSub);
+    }
+    document.getElementById("refund_sub").textContent = sub;
+}
+
+
+//Основная зарплата или другой доход
 function showIncomeKind()
 {
     let ids = incomeAccounts().map(function (account)
@@ -1219,7 +1305,7 @@ function showIncomeKind()
     });
     if (!accountChosen || !ids.includes(incomeAccount))
     {
-        incomeAccount = lastAccount(incomeAccounts(), ["salary", "extra"]);
+        incomeAccount = lastAccount(incomeAccounts(), ["salary", "extra", "refund"]);
         let sameKind = moneyOperations.some(function (item)
         {
             return item.kind === incomeKind && ids.includes(item.account_id);
@@ -1235,13 +1321,8 @@ function showIncomeKind()
     {
         i.setAttribute("aria-pressed", String(i.dataset.kind === incomeKind));
     }
-    for (let i of document.querySelectorAll("#income_parts .row"))
-    {
-        if (i.id !== "income_left_row")
-        {
-            i.hidden = incomeKind !== "salary";
-        }
-    }
+    document.getElementById("income_parts_block").hidden = incomeKind !== "salary";
+    showIncomeTarget();
     if (!amountEdited)
     {
         let amount = 0;
@@ -1310,7 +1391,7 @@ function showExpense()
     document.getElementById("expense_sub_block").hidden = list.length === 0;
 
     let account = accountById(expenseAccount);
-    document.getElementById("expense_source_row").hidden = account !== null && account.kind !== "";
+    document.getElementById("expense_source_row").hidden = account !== null && account.kind !== "" && !expenseSource.startsWith("reserve:");
     let source = categorySourceRow()[1];
     if (expenseSource !== "category")
     {
@@ -1339,13 +1420,6 @@ function reserveRefs()
     {
         return "reserve:" + reserve.id;
     });
-}
-
-
-//Деньги или счёт
-function isPot(ref)
-{
-    return ref === "left" || ref.startsWith("category:") || ref.startsWith("reserve:");
 }
 
 
@@ -1390,96 +1464,264 @@ function refMoney(ref)
 }
 
 
-//Всё, откуда можно перевести
-function transferRefs()
+//Название места денег
+function placeName(id)
 {
-    let pots = ["left"];
-    for (let i of topCategories(moneyCategories))
+    if (id === "")
     {
-        pots.push("category:" + i.id);
+        return "Счёт не указан";
     }
-    let accounts = moneyAccounts.map(function (account)
-    {
-        return "account:" + account.id;
-    });
-    return [pots, reserveRefs(), accounts];
+    return accountName(id);
 }
 
 
-//Куда можно перевести
-function targetRefs()
+//Операции без той, что сейчас правится
+function otherOperations()
 {
-    let all = transferRefs();
-    let source = refAccount(transferSource);
-    let pots = all[0];
-    let reserves = all[1];
-    let accounts = all[2];
-    if (isPot(transferSource))
+    return moneyOperations.filter(function (item)
     {
-        accounts = accounts.filter(function (ref)
-        {
-            return refAccount(ref).kind !== "";
-        });
-    }
-    else if (source !== null && source.kind === "")
-    {
-        pots = [];
-        reserves = [];
-    }
-    return [pots, reserves, accounts].map(function (refs)
-    {
-        return refs.filter(function (ref)
-        {
-            return ref !== transferSource;
-        });
+        return editedOperation === null || item.id !== editedOperation.id;
     });
 }
 
 
-//Нужен ли обычный счёт для перевода
-function transferVia()
+//Свободные деньги на счёте
+function freeOn(id)
 {
-    if (transferTarget === "")
+    let account = accountById(id);
+    if (account === null)
     {
-        return "";
+        return 0;
     }
-    let source = refAccount(transferSource);
-    if (isPot(transferSource) && !isPot(transferTarget))
+    let operations = otherOperations();
+    return accountBalance(account, operations) - reservedOn(account, moneyReserves, operations);
+}
+
+
+//Деньги в «Осталось» или категории без той операции, что сейчас правится
+function potFree(ref)
+{
+    let operations = otherOperations();
+    if (ref === "left")
     {
-        return "Со счёта";
+        return leftOver(moneyCategories, moneyAccounts, moneyReserves, operations);
     }
-    if (source !== null && source.kind !== "" && isPot(transferTarget))
+    let category = topCategories(moneyCategories).find(function (item)
     {
-        return "На счёт";
+        return "category:" + item.id === ref;
+    });
+    if (category === undefined)
+    {
+        return 0;
     }
-    return "";
+    return categoryLeft(category, operations);
+}
+
+
+//Название части денег на счёте
+function partName(accountId, part)
+{
+    let account = accountById(accountId);
+    if (part === "left" && account !== null && account.kind !== "")
+    {
+        return "Свободные";
+    }
+    return refName(part);
+}
+
+
+//Сколько есть в части денег на счёте
+function partMoney(accountId, part)
+{
+    if (part.startsWith("reserve:"))
+    {
+        let reserve = moneyReserves.find(function (item)
+        {
+            return "reserve:" + item.id === part;
+        });
+        return reservePlaces(reserve, otherOperations())[accountId] || 0;
+    }
+    let account = accountById(accountId);
+    if (account !== null && account.kind !== "")
+    {
+        return freeOn(accountId);
+    }
+    return potFree(part);
+}
+
+
+//Части денег на счёте
+function accountParts(accountId, isSource)
+{
+    let parts = ["left"];
+    let account = accountById(accountId);
+    if (account !== null && account.kind === "")
+    {
+        for (let i of topCategories(moneyCategories))
+        {
+            parts.push("category:" + i.id);
+        }
+    }
+    for (let i of reserveRefs())
+    {
+        parts.push(i);
+    }
+    if (!isSource)
+    {
+        return parts;
+    }
+    let withMoney = parts.filter(function (part)
+    {
+        return partMoney(accountId, part) > 0;
+    });
+    if (withMoney.length === 0)
+    {
+        return ["left"];
+    }
+    return withMoney;
+}
+
+
+//Выбор счёта в переводе
+function showTransferAccounts(isSource)
+{
+    let title = "Куда";
+    if (isSource)
+    {
+        title = "Откуда";
+    }
+    openPick(title, [], null, null);
+    let list = document.createElement("div");
+    list.className = "list";
+    for (let i of moneyAccounts)
+    {
+        let row = document.createElement("button");
+        row.type = "button";
+        row.className = "row row-button filter-row";
+        let name = document.createElement("span");
+        name.className = "money-name";
+        name.textContent = i.name;
+        let right = document.createElement("span");
+        right.className = "money-right";
+        if (isSource)
+        {
+            let value = document.createElement("span");
+            value.className = "money-value money-faint";
+            value.textContent = moneyText(accountBalance(i, otherOperations()));
+            right.append(value);
+        }
+        let arrow = document.createElement("span");
+        arrow.className = "row-value";
+        arrow.textContent = "›";
+        right.append(arrow);
+        row.append(name, right);
+        row.addEventListener("click", function ()
+        {
+            showTransferParts(isSource, i.id);
+        });
+        list.append(row);
+    }
+    document.getElementById("pick_lists").append(list);
+}
+
+
+//Выбор части денег на счёте в переводе
+function showTransferParts(isSource, accountId)
+{
+    let parts = accountParts(accountId, isSource);
+    if (parts.length === 1)
+    {
+        pickTransferPart(isSource, accountId, parts[0]);
+        closePick();
+        return;
+    }
+    let chosen = "";
+    if (isSource && transferFrom === accountId)
+    {
+        chosen = transferFromPart;
+    }
+    if (!isSource && transferTo === accountId)
+    {
+        chosen = transferToPart;
+    }
+    let rows = parts.map(function (part)
+    {
+        let value = "";
+        if (isSource)
+        {
+            value = moneyText(partMoney(accountId, part));
+        }
+        return [part, partName(accountId, part), value];
+    });
+    openPick(accountName(accountId), [["", rows]], chosen, function (part)
+    {
+        pickTransferPart(isSource, accountId, part);
+    });
+    let back = document.getElementById("pick_back");
+    back.hidden = false;
+    back.onclick = function ()
+    {
+        showTransferAccounts(isSource);
+    };
+}
+
+
+//Выбранная часть денег в переводе
+function pickTransferPart(isSource, accountId, part)
+{
+    if (isSource)
+    {
+        transferFrom = accountId;
+        transferFromPart = part;
+    }
+    else
+    {
+        transferTo = accountId;
+        transferToPart = part;
+        transferToChosen = true;
+    }
+    document.getElementById("operation_message").hidden = true;
+    showTransfer();
+}
+
+
+//Одна сторона перевода в форме
+function showTransferSide(side, accountId, part)
+{
+    let text = "–";
+    let place = "";
+    if (part !== "")
+    {
+        text = partName(accountId, part);
+    }
+    if (accountId !== null && part !== "")
+    {
+        place = accountName(accountId);
+    }
+    document.getElementById("transfer_" + side).textContent = text;
+    document.getElementById("transfer_" + side + "_account").textContent = place;
+    document.getElementById("transfer_" + side + "_account").hidden = place === "";
 }
 
 
 //Перевод
 function showTransfer()
 {
-    let targets = targetRefs();
-    if (!targets[0].concat(targets[1], targets[2]).includes(transferTarget))
+    if (!transferToChosen)
     {
-        transferTarget = "";
+        transferTo = transferFrom;
     }
-    document.getElementById("transfer_source").textContent = refName(transferSource);
-    document.getElementById("transfer_target").textContent = "–";
-    if (transferTarget !== "")
+    let account = accountById(transferTo);
+    if (transferToPart.startsWith("category:") && account !== null && account.kind !== "")
     {
-        document.getElementById("transfer_target").textContent = refName(transferTarget);
+        transferToPart = "";
     }
-
-    let via = transferVia();
-    let regular = accountsOfKind(moneyAccounts, "");
-    if (accountById(transferAccount) === null || accountById(transferAccount).kind !== "")
+    showTransferSide("source", transferFrom, transferFromPart);
+    if (transferFrom === null)
     {
-        transferAccount = lastAccount(regular, ["transfer", "expense", "salary", "extra"]);
+        document.getElementById("transfer_source").textContent = "–";
     }
-    document.getElementById("transfer_account_row").hidden = via === "" || operationKind !== "transfer";
-    document.getElementById("transfer_account_title").textContent = via;
-    document.getElementById("transfer_account").textContent = accountName(transferAccount);
+    showTransferSide("target", transferTo, transferToPart);
 }
 
 
@@ -1495,6 +1737,9 @@ function showOperationKind()
     document.getElementById("income_kind_row").hidden = !isIncome;
     document.getElementById("income_account_row").hidden = !isIncome;
     document.getElementById("income_parts_block").hidden = !isIncome;
+    document.getElementById("income_target_row").hidden = true;
+    document.getElementById("refund_row").hidden = true;
+    document.getElementById("refund_sub_row").hidden = true;
     document.getElementById("transfer_source_row").hidden = !isTransfer;
     document.getElementById("transfer_target_row").hidden = !isTransfer;
     document.getElementById("expense_fields").hidden = operationKind !== "expense";
@@ -1529,6 +1774,9 @@ function openOperationSheet(operation)
     editedOperation = operation;
     operationKind = "expense";
     incomeKind = "salary";
+    incomeTarget = "left";
+    incomeRefund = false;
+    refundSub = null;
     partsEdited = false;
     amountEdited = false;
     accountChosen = false;
@@ -1536,16 +1784,18 @@ function openOperationSheet(operation)
     expenseCategory = null;
     expenseSubcategory = null;
     expenseSource = "category";
-    transferSource = "left";
-    transferTarget = "";
-    transferAccount = null;
+    transferFrom = lastAccount(accountsOfKind(moneyAccounts, ""), ["transfer", "expense", "salary", "extra", "refund"]);
+    transferFromPart = "left";
+    transferTo = null;
+    transferToPart = "";
+    transferToChosen = false;
     expenseAccount = lastAccount(moneyAccounts, ["expense"]);
     if (!moneyOperations.some(function (item)
     {
         return item.kind === "expense";
     }))
     {
-        expenseAccount = lastAccount(accountsOfKind(moneyAccounts, ""), ["salary", "extra"]);
+        expenseAccount = lastAccount(accountsOfKind(moneyAccounts, ""), ["salary", "extra", "refund"]);
     }
 
     let list = document.getElementById("income_parts");
@@ -1580,9 +1830,12 @@ function openOperationSheet(operation)
         {
             title = "Перевод";
             operationKind = "transfer";
-            transferSource = operation.source;
-            transferTarget = operation.target;
-            transferAccount = operation.account_id;
+            let sides = transferSides(operation);
+            transferFrom = sides[0] || null;
+            transferFromPart = sides[1];
+            transferTo = sides[2] || null;
+            transferToPart = sides[3];
+            transferToChosen = true;
         }
         else
         {
@@ -1590,6 +1843,13 @@ function openOperationSheet(operation)
             operationKind = "income";
             incomeKind = operation.kind;
             incomeAccount = operation.account_id;
+            if (operation.kind !== "salary")
+            {
+                incomeKind = "extra";
+                incomeTarget = operation.target || "left";
+                incomeRefund = operation.kind === "refund";
+                refundSub = operation.subcategory_id;
+            }
             if (operation.parts !== "")
             {
                 partsEdited = true;
@@ -1605,10 +1865,48 @@ function openOperationSheet(operation)
     document.getElementById("operation_title").textContent = title;
     document.getElementById("operation_kind").hidden = operation !== null;
     document.getElementById("operation_delete").hidden = operation === null;
+    let dateField = document.getElementById("operation_date");
+    dateField.max = todayString();
+    dateField.value = todayString();
+    if (operation !== null)
+    {
+        dateField.value = dayString(operation.created_at);
+    }
+    showOperationDate();
     document.getElementById("operation_note").value = note;
     document.getElementById("operation_message").hidden = true;
     showOperationKind();
     document.getElementById("operation_sheet").hidden = false;
+}
+
+
+//Дата операции
+function showOperationDate()
+{
+    let field = document.getElementById("operation_date");
+    if (field.value === "" || field.value > todayString())
+    {
+        field.value = todayString();
+    }
+    document.getElementById("operation_date_text").textContent = lowerFirst(dayTitle(field.value));
+}
+
+
+//Время операции по выбранной дате
+function operationTime()
+{
+    let day = document.getElementById("operation_date").value;
+    if (editedOperation !== null && dayString(editedOperation.created_at) === day)
+    {
+        return editedOperation.created_at;
+    }
+    let now = new Date();
+    if (day === todayString())
+    {
+        return now.getTime();
+    }
+    let parts = day.split("-");
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), now.getHours(), now.getMinutes(), now.getSeconds()).getTime();
 }
 
 
@@ -1617,7 +1915,7 @@ function openTransferTo(ref, amount)
 {
     openOperationSheet(null);
     operationKind = "transfer";
-    transferTarget = ref;
+    transferToPart = ref;
     amountEdited = true;
     document.getElementById("operation_amount").value = moneyText(amount);
     showOperationKind();
@@ -1660,15 +1958,15 @@ function expenseFields(amount)
     }
 
     let source = "category:" + expenseCategory;
-    if (account.kind !== "")
-    {
-        source = "";
-    }
-    else if (expenseSource !== "category")
+    if (expenseSource !== "category")
     {
         source = expenseSource;
     }
-    return { kind: "expense", amount: amount, account_id: account.id, category_id: expenseCategory, subcategory_id: expenseSubcategory, source: source, target: "", parts: "" };
+    if (account.kind !== "" && !source.startsWith("reserve:"))
+    {
+        source = "";
+    }
+    return { kind: "expense", amount: amount, account_id: account.id, category_id: expenseCategory, subcategory_id: expenseSubcategory, source: source, target: "", parts: "", place_id: null };
 }
 
 
@@ -1702,29 +2000,65 @@ function incomeFields(amount)
         }
         parts = JSON.stringify(values);
     }
-    return { kind: incomeKind, amount: amount, account_id: incomeAccount, category_id: null, subcategory_id: null, source: "", target: "", parts: parts };
+    if (!incomeToPot())
+    {
+        return { kind: incomeKind, amount: amount, account_id: incomeAccount, category_id: null, subcategory_id: null, source: "", target: "", parts: parts, place_id: null };
+    }
+    if (incomeRefund && incomeTarget.startsWith("category:"))
+    {
+        return { kind: "refund", amount: amount, account_id: incomeAccount, category_id: incomeTarget.split(":")[1], subcategory_id: refundSub, source: "", target: incomeTarget, parts: "", place_id: null };
+    }
+    return { kind: "extra", amount: amount, account_id: incomeAccount, category_id: null, subcategory_id: null, source: "", target: incomeTarget, parts: "", place_id: null };
 }
 
 
 //Поля перевода
 function transferFields(amount)
 {
-    if (transferTarget === "")
+    let amountField = document.getElementById("operation_amount");
+    if (transferFrom === null)
+    {
+        showOperationMessage("Выберите, откуда перевести", null);
+        return null;
+    }
+    if (transferToPart === "" || transferTo === null)
     {
         showOperationMessage("Выберите, куда перевести", null);
         return null;
     }
-    let account = null;
-    if (transferVia() !== "")
+    if (transferFrom === transferTo && transferFromPart === transferToPart)
     {
-        if (accountById(transferAccount) === null)
+        showOperationMessage("Откуда и куда совпадают", null);
+        return null;
+    }
+    let from = accountById(transferFrom);
+    let to = accountById(transferTo);
+    let fromName = partName(transferFrom, transferFromPart);
+    if (transferFromPart.startsWith("reserve:"))
+    {
+        let lying = partMoney(transferFrom, transferFromPart);
+        if (amount > lying)
         {
-            showOperationMessage("Сначала добавьте обычный счёт", null);
+            showOperationMessage("В «" + fromName + "» на счёте «" + from.name + "» только " + moneyText(Math.max(lying, 0)), amountField);
             return null;
         }
-        account = transferAccount;
     }
-    return { kind: "transfer", amount: amount, account_id: account, category_id: null, subcategory_id: null, source: transferSource, target: transferTarget, parts: "" };
+    else
+    {
+        let free = freeOn(transferFrom);
+        if (amount > free)
+        {
+            showOperationMessage("На счёте «" + from.name + "» свободно только " + moneyText(Math.max(free, 0)), amountField);
+            return null;
+        }
+        let leavesPart = transferFromPart !== transferToPart || to.kind !== "";
+        if (from.kind === "" && leavesPart && amount > potFree(transferFromPart))
+        {
+            showOperationMessage("В «" + fromName + "» только " + moneyText(Math.max(potFree(transferFromPart), 0)), amountField);
+            return null;
+        }
+    }
+    return { kind: "transfer", amount: amount, account_id: transferFrom, category_id: null, subcategory_id: null, source: transferFromPart, target: transferToPart, parts: "", place_id: transferTo };
 }
 
 
@@ -1767,6 +2101,7 @@ async function saveOperation()
     }
 
     fields.note = document.getElementById("operation_note").value.trim();
+    fields.created_at = operationTime();
     if (editedOperation === null)
     {
         await createOperation(fields);
@@ -1815,6 +2150,7 @@ function openReserveSheet(reserve)
         title = "Резерв";
         document.getElementById("reserve_now").textContent = moneyText(reserveMoney(reserve, moneyOperations));
     }
+    showReservePlaces(reserve);
     document.getElementById("reserve_title").textContent = title;
     document.getElementById("reserve_name").value = name;
     document.getElementById("reserve_goal").value = moneyText(goal);
@@ -1823,6 +2159,40 @@ function openReserveSheet(reserve)
     document.getElementById("reserve_delete").hidden = reserve === null;
     document.getElementById("reserve_message").hidden = true;
     document.getElementById("reserve_sheet").hidden = false;
+}
+
+
+//Где лежат деньги резерва
+function showReservePlaces(reserve)
+{
+    let list = document.getElementById("reserve_places");
+    list.replaceChildren();
+    if (reserve !== null)
+    {
+        let places = reservePlaces(reserve, moneyOperations);
+        let ids = Object.keys(places).filter(function (id)
+        {
+            return places[id] !== 0;
+        });
+        ids.sort(function (a, b)
+        {
+            return places[b] - places[a];
+        });
+        for (let i of ids)
+        {
+            let row = document.createElement("div");
+            row.className = "row";
+            let name = document.createElement("span");
+            name.textContent = placeName(i);
+            let value = document.createElement("span");
+            value.className = "money-value";
+            value.classList.toggle("money-minus", places[i] < 0);
+            value.textContent = moneyText(places[i]);
+            row.append(name, value);
+            list.append(row);
+        }
+    }
+    document.getElementById("reserve_places_block").hidden = list.children.length === 0;
 }
 
 
@@ -1887,11 +2257,25 @@ async function useReserve(kind)
     if (kind === "transfer")
     {
         operationKind = "transfer";
-        transferTarget = ref;
+        transferFrom = null;
+        transferToPart = ref;
     }
     else
     {
         expenseSource = ref;
+        let places = reservePlaces(editedReserve, moneyOperations);
+        let ids = Object.keys(places).filter(function (id)
+        {
+            return places[id] > 0 && accountById(id) !== null;
+        });
+        ids.sort(function (a, b)
+        {
+            return places[b] - places[a];
+        });
+        if (ids.length > 0)
+        {
+            expenseAccount = ids[0];
+        }
     }
     showOperationKind();
 }
@@ -1951,6 +2335,7 @@ function openPick(title, groups, chosen, onPick)
         lists.append(list);
     }
     document.getElementById("pick_title").textContent = title;
+    document.getElementById("pick_back").hidden = true;
     document.getElementById("pick_sheet").hidden = false;
 }
 
@@ -2077,6 +2462,58 @@ document.getElementById("income_account_row").addEventListener("click", function
         showIncomeKind();
     });
 });
+document.getElementById("income_target_row").addEventListener("click", function ()
+{
+    let pots = ["left"];
+    for (let i of topCategories(moneyCategories))
+    {
+        pots.push("category:" + i.id);
+    }
+    openPick("Куда", [["", refRows(pots)], ["Резервы", refRows(reserveRefs())]], incomeTarget, function (ref)
+    {
+        if (ref !== incomeTarget)
+        {
+            refundSub = null;
+        }
+        incomeTarget = ref;
+        showIncomeTarget();
+    });
+});
+document.getElementById("refund_switch").addEventListener("click", function ()
+{
+    incomeRefund = !incomeRefund;
+    if (!incomeRefund)
+    {
+        refundSub = null;
+    }
+    showIncomeTarget();
+});
+document.getElementById("refund_sub_row").addEventListener("click", function ()
+{
+    let rows = [["none", "Без подкатегории", ""]];
+    for (let i of subcategoriesOf(moneyCategories, incomeTarget.split(":")[1]))
+    {
+        rows.push([i.id, i.name, ""]);
+    }
+    openPick("Подкатегория", [["", rows]], refundSub || "none", function (id)
+    {
+        refundSub = id;
+        if (id === "none")
+        {
+            refundSub = null;
+        }
+        showIncomeTarget();
+    });
+});
+document.getElementById("operation_date").addEventListener("click", function ()
+{
+    let field = document.getElementById("operation_date");
+    if (field.showPicker)
+    {
+        field.showPicker();
+    }
+});
+document.getElementById("operation_date").addEventListener("change", showOperationDate);
 document.getElementById("expense_account_row").addEventListener("click", function ()
 {
     openPick("Счёт", [["", accountRows(moneyAccounts)]], expenseAccount, function (id)
@@ -2095,30 +2532,11 @@ document.getElementById("expense_source_row").addEventListener("click", function
 });
 document.getElementById("transfer_source_row").addEventListener("click", function ()
 {
-    let refs = transferRefs();
-    openPick("Откуда", [["", refRows(refs[0])], ["Резервы", refRows(refs[1])], ["Счета", refRows(refs[2])]], transferSource, function (ref)
-    {
-        transferSource = ref;
-        showTransfer();
-    });
+    showTransferAccounts(true);
 });
 document.getElementById("transfer_target_row").addEventListener("click", function ()
 {
-    let refs = targetRefs();
-    openPick("Куда", [["", refRows(refs[0])], ["Резервы", refRows(refs[1])], ["Счета", refRows(refs[2])]], transferTarget, function (ref)
-    {
-        transferTarget = ref;
-        document.getElementById("operation_message").hidden = true;
-        showTransfer();
-    });
-});
-document.getElementById("transfer_account_row").addEventListener("click", function ()
-{
-    openPick(transferVia(), [["", accountRows(accountsOfKind(moneyAccounts, ""))]], transferAccount, function (id)
-    {
-        transferAccount = id;
-        showTransfer();
-    });
+    showTransferAccounts(false);
 });
 document.getElementById("pick_sheet").addEventListener("click", function (event)
 {

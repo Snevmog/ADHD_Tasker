@@ -104,12 +104,14 @@
         </div>
         <div class="segmented operation-kind" id="operation_kind"><button type="button" data-kind="expense">Трата</button><button type="button" data-kind="income">Доход</button><button type="button" data-kind="transfer">Перевод</button></div>
         <div class="list">
+            <div class="row" id="income_kind_row"><div class="segmented money-kind" id="income_kind"><button type="button" data-kind="salary">Зарплата</button><button type="button" data-kind="extra">Другой доход</button></div></div>
             <div class="row"><span>Сумма</span><input type="text" inputmode="decimal" class="value-field money-field" id="operation_amount" autocomplete="off" aria-label="Сумма"></div>
-            <div class="row" id="income_kind_row"><div class="segmented money-kind" id="income_kind"><button type="button" data-kind="salary">Зарплата</button><button type="button" data-kind="extra">Подработка</button></div></div>
             <button type="button" class="row row-button picker-row" id="income_account_row"><span>Счёт</span><span class="row-value money-field-box" id="income_account"></span></button>
-            <button type="button" class="row row-button picker-row" id="transfer_source_row"><span>Откуда</span><span class="row-value money-field-box" id="transfer_source"></span></button>
-            <button type="button" class="row row-button picker-row" id="transfer_target_row"><span>Куда</span><span class="row-value money-field-box" id="transfer_target"></span></button>
-            <button type="button" class="row row-button picker-row" id="transfer_account_row"><span id="transfer_account_title">Со счёта</span><span class="row-value money-field-box" id="transfer_account"></span></button>
+            <button type="button" class="row row-button picker-row" id="income_target_row"><span>Куда</span><span class="row-value money-field-box" id="income_target"></span></button>
+            <div class="row switch-row" id="refund_row"><span id="refund_title">Возврат трат</span><button type="button" class="switch" id="refund_switch" aria-pressed="false" aria-labelledby="refund_title"></button></div>
+            <button type="button" class="row row-button picker-row" id="refund_sub_row"><span>Подкатегория</span><span class="row-value money-field-box" id="refund_sub"></span></button>
+            <button type="button" class="row row-button picker-row" id="transfer_source_row"><span class="money-op"><span class="money-op-title">Откуда</span><span class="task-meta" id="transfer_source_account" hidden></span></span><span class="row-value money-field-box" id="transfer_source"></span></button>
+            <button type="button" class="row row-button picker-row" id="transfer_target_row"><span class="money-op"><span class="money-op-title">Куда</span><span class="task-meta" id="transfer_target_account" hidden></span></span><span class="row-value money-field-box" id="transfer_target"></span></button>
         </div>
         <div id="expense_fields">
             <div class="money-chips-block">
@@ -126,6 +128,7 @@
             </div>
         </div>
         <div class="list money-sheet-list">
+            <div class="row picker-row"><span>Дата</span><span class="row-value money-field-box" id="operation_date_text"></span><input type="date" class="hidden-picker" id="operation_date" aria-label="Дата"></div>
             <div class="row"><input type="text" class="money-note-field" id="operation_note" maxlength="100" autocomplete="off" aria-label="Подпись"></div>
         </div>
         <div id="income_parts_block">
@@ -151,6 +154,10 @@
             <div class="row"><span>Сколько нужно</span><input type="text" inputmode="decimal" class="value-field money-field" id="reserve_goal" autocomplete="off" aria-label="Сколько нужно"></div>
             <div class="row" id="reserve_now_row"><span>Сейчас в резерве</span><span class="money-value" id="reserve_now"></span></div>
         </div>
+        <div id="reserve_places_block" hidden>
+            <div class="section-title">Где лежат</div>
+            <div class="list money-sheet-list" id="reserve_places"></div>
+        </div>
         <div class="list money-sheet-list" id="reserve_actions">
             <button type="button" class="row row-button money-add" id="reserve_put">Положить</button>
             <button type="button" class="row row-button money-add" id="reserve_spend">Потратить</button>
@@ -163,7 +170,7 @@
 <div class="sheet-backdrop" id="pick_sheet" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pick_title">
         <div class="card-header sheet-header">
-            <span></span>
+            <span><button type="button" class="header-link" id="pick_back" hidden>‹ Счета</button></span>
             <div class="card-title" id="pick_title"></div>
             <span></span>
         </div>

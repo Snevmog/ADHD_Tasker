@@ -86,7 +86,11 @@ function shiftGroup(group, offset)
 function startDrag()
 {
     let list = pressed.row.parentElement;
-    let groups = openRows(list).map(function (row)
+    let rows = openRows(list).filter(function (row)
+    {
+        return row.dataset.group === pressed.row.dataset.group;
+    });
+    let groups = rows.map(function (row)
     {
         let rows = rowGroup(row);
         let top = rows[0].getBoundingClientRect().top + window.scrollY;
