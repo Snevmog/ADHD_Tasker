@@ -2683,6 +2683,11 @@ button.add-button
     margin-top: 8px;
 }
 
+a.money-add
+{
+    text-decoration: none;
+}
+
 .admin-note
 {
     margin: 8px 4px;
@@ -2696,6 +2701,49 @@ button.add-button
     color: var(--muted);
     font-size: 13px;
     text-align: center;
+}
+
+.table-frame
+{
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.admin-table
+{
+    border-collapse: collapse;
+    font-size: 13px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-table th, .admin-table td
+{
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+}
+
+.admin-table th
+{
+    background: var(--block);
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.admin-table tr:last-child td
+{
+    border-bottom: none;
+}
+
+.admin-table td
+{
+    cursor: pointer;
 }
 
 .more-button
@@ -2720,6 +2768,19 @@ button.add-button
     text-align: center;
     font-variant-numeric: tabular-nums;
     user-select: all;
+}
+
+.record-field
+{
+    flex-shrink: 0;
+    width: 60%;
+    padding: 4px 8px;
+    text-align: left;
+}
+
+span.record-field
+{
+    color: var(--muted);
 }
 
 .money-op + .row-value

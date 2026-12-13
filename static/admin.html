@@ -23,6 +23,7 @@
         <div class="segmented" id="admin_tabs">
             <button type="button" data-tab="users" aria-pressed="true">Пользователи</button>
             <button type="button" data-tab="log" aria-pressed="false">Входы</button>
+            <button type="button" data-tab="base" aria-pressed="false">База</button>
         </div>
 
         <div id="tab_users">
@@ -49,6 +50,20 @@
             <div id="log_list"></div>
             <div class="empty" id="log_empty" hidden>Ничего не нашлось</div>
             <button type="button" class="more-button" id="log_more" hidden>Показать ещё</button>
+        </div>
+
+        <div id="tab_base" hidden>
+            <div class="list admin-gap">
+                <button type="button" class="row row-button picker-row" id="table_button"><span>Таблица</span><span class="row-value" id="table_name"></span></button>
+            </div>
+            <div class="card search-card admin-gap-small"><input type="search" class="search-field" id="table_search" placeholder="Поиск в таблице" autocomplete="off"></div>
+            <div class="admin-note" id="table_count"></div>
+            <div class="table-frame"><table class="admin-table" id="table_rows"></table></div>
+            <button type="button" class="more-button" id="table_more" hidden>Показать ещё</button>
+            <div class="list admin-gap">
+                <a class="row row-button money-add" id="table_file" download></a>
+                <a class="row row-button money-add" href="/api/admin/database_file" download>Скачать всю базу</a>
+            </div>
         </div>
 
         <button type="button" class="delete-button" id="admin_logout">Выйти</button>
@@ -120,6 +135,30 @@
         </div>
         <div class="form-message" id="delete_message"></div>
         <button type="button" class="delete-button" id="delete_confirm" disabled>Удалить навсегда</button>
+    </div>
+</div>
+
+<div class="sheet-backdrop" id="tables_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tables_title">
+        <div class="card-header sheet-header">
+            <span></span>
+            <div class="card-title" id="tables_title">Таблица</div>
+            <span></span>
+        </div>
+        <div class="list" id="tables_list"></div>
+    </div>
+</div>
+
+<div class="sheet-backdrop" id="record_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="record_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="record_cancel">Отмена</button>
+            <div class="card-title" id="record_title"></div>
+            <button type="button" class="header-link header-link-main" id="record_save">Сохранить</button>
+        </div>
+        <div class="list" id="record_fields"></div>
+        <div class="form-message" id="record_message"></div>
+        <button type="button" class="delete-button" id="record_delete">Удалить запись</button>
     </div>
 </div>
 

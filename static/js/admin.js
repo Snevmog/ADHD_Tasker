@@ -19,6 +19,11 @@ let logTo = "";
 let logDay = "";
 let logGroup = null;
 
+let tableName = "tasks";
+let tableOffset = 0;
+let tableData = null;
+let openedRecord = null;
+
 
 
 //============================================================================
@@ -219,6 +224,7 @@ function chooseTab(tab)
 
     document.getElementById("tab_users").hidden = tab !== "users";
     document.getElementById("tab_log").hidden = tab !== "log";
+    document.getElementById("tab_base").hidden = tab !== "base";
 
     if (tab === "users")
     {
@@ -227,6 +233,10 @@ function chooseTab(tab)
     if (tab === "log")
     {
         showLog(false);
+    }
+    if (tab === "base")
+    {
+        showTable(false);
     }
 }
 
@@ -678,6 +688,188 @@ async function showLog(more)
 
 
 //============================================================================
+//База
+
+//Строки таблицы
+async function showTable(more)
+{
+    if (!more)
+    {
+        tableOffset = 0;
+    }
+
+    let search = document.getElementById("table_search").value;
+    let answer = await askAdmin("/api/admin/table?name=" + encodeURIComponent(tableName) + "&q=" + encodeURIComponent(search) + "&offset=" + tableOffset);
+    if (answer.status !== "ok")
+    {
+        return;
+    }
+
+    tableData = answer;
+    document.getElementById("table_name").textContent = tableName;
+    document.getElementById("table_file").textContent = "Скачать таблицу " + tableName;
+    document.getElementById("table_file").href = "/api/admin/table_file?name=" + encodeURIComponent(tableName);
+    document.getElementById("table_count").textContent = numberText(answer.total) + " " + wordForm(answer.total, "строка", "строки", "строк");
+
+    let table = document.getElementById("table_rows");
+    if (!more)
+    {
+        table.replaceChildren();
+        let head = document.createElement("tr");
+        for (let column of answer.columns)
+        {
+            let cell = document.createElement("th");
+            cell.textContent = column;
+            head.append(cell);
+        }
+        table.append(head);
+    }
+
+    for (let row of answer.rows)
+    {
+        let line = document.createElement("tr");
+        for (let column of answer.columns)
+        {
+            let cell = document.createElement("td");
+            if (row[column] !== null)
+            {
+                cell.textContent = String(row[column]);
+            }
+            line.append(cell);
+        }
+        line.addEventListener("click", function ()
+        {
+            openRecord(row);
+        });
+        table.append(line);
+    }
+
+    tableOffset = tableOffset + answer.rows.length;
+    document.getElementById("table_more").hidden = tableOffset >= answer.total;
+}
+
+
+//Выбор таблицы
+async function openTables()
+{
+    let answer = await askAdmin("/api/admin/tables");
+    if (answer.status !== "ok")
+    {
+        return;
+    }
+
+    let list = document.getElementById("tables_list");
+    list.replaceChildren();
+    for (let table of answer.tables)
+    {
+        list.append(checkRow(table.name, String(table.rows), table.name === tableName, function ()
+        {
+            tableName = table.name;
+            localStorage.setItem("admin_table", tableName);
+            document.getElementById("table_search").value = "";
+            closeSheet("tables_sheet");
+            showTable(false);
+        }));
+    }
+
+    openSheet("tables_sheet");
+}
+
+
+//Окно записи
+function openRecord(row)
+{
+    openedRecord = row;
+    document.getElementById("record_title").textContent = tableName;
+    document.getElementById("record_message").textContent = "";
+
+    let list = document.getElementById("record_fields");
+    list.replaceChildren();
+
+    let canEdit = false;
+    for (let column of tableData.columns)
+    {
+        let value = "";
+        if (row[column] !== null)
+        {
+            value = String(row[column]);
+        }
+
+        if (tableData.editable[column] === undefined || row.is_deleted === 1)
+        {
+            let line = infoRow(column, value);
+            line.lastChild.className = "admin-info record-field";
+            list.append(line);
+            continue;
+        }
+
+        canEdit = true;
+        let line = document.createElement("label");
+        line.className = "row value-row";
+
+        let label = document.createElement("span");
+        label.textContent = column;
+
+        let field = document.createElement("input");
+        field.type = "text";
+        field.className = "value-field record-field";
+        field.dataset.column = column;
+        field.value = value;
+        field.autocomplete = "off";
+
+        line.append(label, field);
+        list.append(line);
+    }
+
+    document.getElementById("record_save").hidden = !canEdit;
+    document.getElementById("record_delete").hidden = !tableData.can_delete || row.is_deleted === 1;
+    openSheet("record_sheet");
+}
+
+
+//Сохранение записи
+async function saveRecord(isDelete)
+{
+    if (isDelete && !await askConfirm("Удалить запись? Она пропадёт и у пользователя.", "Удалить"))
+    {
+        return;
+    }
+
+    let values = {};
+    for (let field of document.querySelectorAll(".record-field"))
+    {
+        let old = "";
+        if (openedRecord[field.dataset.column] !== null)
+        {
+            old = String(openedRecord[field.dataset.column]);
+        }
+        if (field.value !== old)
+        {
+            values[field.dataset.column] = field.value;
+        }
+    }
+
+    if (!isDelete && Object.keys(values).length === 0)
+    {
+        closeSheet("record_sheet");
+        return;
+    }
+
+    let answer = await askAdmin("/api/admin/record", { table: tableName, id: openedRecord.id, values: values, delete: isDelete });
+    if (answer.status !== "ok")
+    {
+        document.getElementById("record_message").textContent = answer.message;
+        document.getElementById("record_message").dataset.type = "error";
+        return;
+    }
+
+    closeSheet("record_sheet");
+    showTable(false);
+}
+
+
+
+//============================================================================
 //Страница
 
 //Выход
@@ -724,6 +916,13 @@ function startControls()
             showLog(false);
         });
     });
+    document.getElementById("table_search").addEventListener("input", function ()
+    {
+        searchLater(function ()
+        {
+            showTable(false);
+        });
+    });
     document.getElementById("admin_add").addEventListener("click", askNewAdmin);
     document.getElementById("users_more").addEventListener("click", function ()
     {
@@ -732,6 +931,10 @@ function startControls()
     document.getElementById("log_more").addEventListener("click", function ()
     {
         showLog(true);
+    });
+    document.getElementById("table_more").addEventListener("click", function ()
+    {
+        showTable(true);
     });
     document.getElementById("admin_logout").addEventListener("click", logoutAdmin);
 
@@ -796,6 +999,19 @@ function startControls()
         });
     }
 
+    document.getElementById("table_button").addEventListener("click", openTables);
+    document.getElementById("record_cancel").addEventListener("click", function ()
+    {
+        closeSheet("record_sheet");
+    });
+    document.getElementById("record_save").addEventListener("click", function ()
+    {
+        saveRecord(false);
+    });
+    document.getElementById("record_delete").addEventListener("click", function ()
+    {
+        saveRecord(true);
+    });
 }
 
 
@@ -825,6 +1041,12 @@ async function startAdmin()
 
     startControls();
 
+    let savedTable = localStorage.getItem("admin_table");
+    if (savedTable !== null)
+    {
+        tableName = savedTable;
+    }
+
     let savedDates = sessionStorage.getItem("admin_dates");
     if (savedDates !== null)
     {
@@ -832,7 +1054,7 @@ async function startAdmin()
     }
 
     let savedTab = localStorage.getItem("admin_tab");
-    if (savedTab === "log")
+    if (savedTab === "log" || savedTab === "base")
     {
         adminTab = savedTab;
     }

@@ -6,7 +6,9 @@ import hashlib
 import secrets
 import json
 from urllib.parse import urlparse
-from flask import Flask, jsonify, redirect, request, make_response, send_from_directory
+import csv
+import io
+from flask import Flask, jsonify, redirect, request, make_response, send_from_directory, send_file
 from werkzeug.security import generate_password_hash, check_password_hash
 
 #============================================================================
@@ -584,6 +586,9 @@ def api_reset():
 #============================================================================
 # Админка
 
+admin_hints = {"text": "не больше 10 000 символов", "number": "число, например 1500", "id": "номер записи из 36 символов или пусто", "date": "дата вида 2026-12-15 или пусто", "time": "время вида 14:30 или пусто", "color": "цвет вида #2E6E8E", "bool": "1 или 0"}
+
+
 def text_lower(value):
     if value is None:
         return ""
@@ -596,12 +601,36 @@ def open_admin_database():
     return connection
 
 
+def table_names(connection):
+    rows = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()
+    names = [i["name"] for i in rows]
+    return names
+
+
 def give_reset_code(connection, user_id):
     code = str(secrets.randbelow(10 ** 9)).zfill(9)
     connection.execute("INSERT OR REPLACE INTO reset_codes (user_id, code_hash, expires_at) VALUES (?, ?, ?)", (user_id, generate_password_hash(code), int(time.time()) + reset_code_lifetime))
     connection.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
     connection.commit()
     return code
+
+
+def admin_value(kind, text):
+    if kind == "bool":
+        return text in ["1", "true", "True", "да"]
+    if kind == "text":
+        return text
+    if text == "":
+        return None
+    if kind == "number":
+        try:
+            number = float(text.replace(",", "."))
+        except ValueError:
+            return "ошибка"
+        if number == int(number):
+            number = int(number)
+        return number
+    return text
 
 
 @app.before_request
@@ -773,6 +802,128 @@ def api_admin_log():
     log_list = [dict(i) for i in rows[:admin_page_size]]
     stats = {"success": count_success, "failed": count_failed, "new_users": count_new, "locked": locked}
     return jsonify({"status": "ok", "server_time": now, "log": log_list, "more": len(rows) > admin_page_size, "stats": stats})
+
+
+@app.route("/api/admin/tables")
+def api_admin_tables():
+    connection = open_database()
+    tables_list = []
+    for name in table_names(connection):
+        count_rows = connection.execute("SELECT COUNT(*) FROM " + name).fetchone()[0]
+        tables_list.append({"name": name, "rows": count_rows})
+    connection.close()
+
+    return jsonify({"status": "ok", "tables": tables_list})
+
+
+@app.route("/api/admin/table")
+def api_admin_table():
+    name = request.args.get("name", "")
+    search = text_lower(request.args.get("q", "").strip())
+    offset = request.args.get("offset", 0, type=int)
+
+    connection = open_admin_database()
+    if name not in table_names(connection):
+        connection.close()
+        return answer_error("Такой таблицы нет", 404)
+
+    columns = [i["name"] for i in connection.execute("PRAGMA table_info(" + name + ")").fetchall()]
+    where_part = " OR ".join("instr(text_lower(" + i + "), ?) > 0" for i in columns)
+    total = connection.execute("SELECT COUNT(*) FROM " + name + " WHERE " + where_part, [search] * len(columns)).fetchone()[0]
+    rows = connection.execute("SELECT * FROM " + name + " WHERE " + where_part + " ORDER BY rowid DESC LIMIT ? OFFSET ?", [search] * len(columns) + [admin_page_size, offset]).fetchall()
+    connection.close()
+
+    rows_list = []
+    for i in rows:
+        row = dict(i)
+        for column in columns:
+            if column.endswith("_hash"):
+                row[column] = "скрыто"
+        rows_list.append(row)
+
+    editable = {}
+    if name in sync_tables:
+        editable = {field: kind for field, kind in sync_tables[name].items() if field not in ["is_deleted", "created_at"]}
+
+    return jsonify({"status": "ok", "columns": columns, "rows": rows_list, "total": total, "editable": editable, "can_delete": name in sync_tables})
+
+
+@app.route("/api/admin/table_file")
+def api_admin_table_file():
+    name = request.args.get("name", "")
+
+    connection = open_database()
+    if name not in table_names(connection):
+        connection.close()
+        return answer_error("Такой таблицы нет", 404)
+
+    cursor = connection.execute("SELECT * FROM " + name + " ORDER BY rowid")
+    columns = [i[0] for i in cursor.description]
+    text = io.StringIO()
+    writer = csv.writer(text, delimiter=";")
+    writer.writerow(columns)
+    for i in cursor.fetchall():
+        row = list(i)
+        for n in range(len(columns)):
+            if columns[n].endswith("_hash"):
+                row[n] = "скрыто"
+        writer.writerow(row)
+    connection.close()
+
+    data = io.BytesIO(text.getvalue().encode("utf-8-sig"))
+    return send_file(data, mimetype="text/csv", as_attachment=True, download_name=name + "-" + time.strftime("%Y-%m-%d") + ".csv")
+
+
+@app.route("/api/admin/database_file")
+def api_admin_database_file():
+    copy_path = os.path.join(folder_backups, "download.db")
+    os.makedirs(folder_backups, exist_ok=True)
+    source = open_database()
+    target = sqlite3.connect(copy_path)
+    source.backup(target)
+    target.close()
+    source.close()
+
+    data = io.BytesIO(open(copy_path, "rb").read())
+    os.remove(copy_path)
+    return send_file(data, mimetype="application/octet-stream", as_attachment=True, download_name="tasker-" + time.strftime("%Y-%m-%d") + ".db")
+
+
+@app.route("/api/admin/record", methods=["POST"])
+def api_admin_record():
+    data = request.get_json(silent=True) or {}
+    table = data.get("table")
+    values = data.get("values")
+    if table not in sync_tables or not isinstance(values, dict) or not isinstance(data.get("id"), str):
+        return answer_error("Эту таблицу нельзя править", 400)
+
+    changes = {}
+    if data.get("delete") is True:
+        changes["is_deleted"] = True
+    for field, text in values.items():
+        if field not in sync_tables[table] or field in ["is_deleted", "created_at"]:
+            continue
+        value = admin_value(sync_tables[table][field], str(text))
+        if not value_is_valid(sync_tables[table][field], value):
+            return answer_error("В поле " + field + " нужно " + admin_hints[sync_tables[table][field]], 400)
+        changes[field] = value
+
+    connection = open_database()
+    connection.execute("BEGIN IMMEDIATE")
+    record = connection.execute("SELECT user_id FROM " + table + " WHERE id = ? AND is_deleted = 0", (data["id"],)).fetchone()
+    if record is None:
+        connection.rollback()
+        connection.close()
+        return answer_error("Запись уже удалена", 404)
+
+    data_version = connection.execute("SELECT data_version FROM users WHERE id = ?", (record["user_id"],)).fetchone()[0]
+    change = {"store": table, "id": data["id"], "changes": changes, "time": int(time.time() * 1000)}
+    if apply_change(connection, record["user_id"], change, 0, data_version + 1):
+        connection.execute("UPDATE users SET data_version = ? WHERE id = ?", (data_version + 1, record["user_id"]))
+    connection.commit()
+    connection.close()
+
+    return jsonify({"status": "ok"})
 
 
 
