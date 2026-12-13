@@ -7,6 +7,7 @@ let dragRow = null;
 let dragEnded = false;
 let saveOrder = null;
 let orderField = "day_order";
+let redraw = null;
 
 
 
@@ -86,7 +87,11 @@ function shiftGroup(group, offset)
 function startDrag()
 {
     let list = pressed.row.parentElement;
-    let groups = openRows(list).map(function (row)
+    let rows = openRows(list).filter(function (row)
+    {
+        return row.dataset.group === pressed.row.dataset.group;
+    });
+    let groups = rows.map(function (row)
     {
         let rows = rowGroup(row);
         let top = rows[0].getBoundingClientRect().top + window.scrollY;
@@ -152,13 +157,23 @@ function moveRow(event)
     let first = groups[0].top;
     let last = groups[groups.length - 1].top + groups[groups.length - 1].height;
     let offset = event.clientY + window.scrollY - dragRow.startY;
-    offset = Math.max(first - moving.top - 1, Math.min(last - moving.top - moving.height + 1, offset));
+    let highest = first - moving.top - 1;
+    let lowest = last - moving.top - moving.height + 1;
+    offset = Math.max(highest, Math.min(lowest, offset));
 
     let center = moving.top + moving.height / 2 + offset;
     dragRow.target = groups.filter(function (group, index)
     {
         return index !== dragRow.index && group.top + group.height / 2 < center;
     }).length;
+    if (offset === highest)
+    {
+        dragRow.target = 0;
+    }
+    if (offset === lowest)
+    {
+        dragRow.target = groups.length - 1;
+    }
 
     for (let i = 0; i < groups.length; i++)
     {
@@ -215,7 +230,7 @@ async function dropRow()
         return group.rows[0].dataset.id;
     });
     await saveOrder(ids);
-    await showList();
+    await redraw();
 }
 
 
@@ -226,7 +241,7 @@ function cancelDrag()
     if (dragRow !== null)
     {
         dragRow = null;
-        showList();
+        redraw();
     }
 }
 

@@ -24,6 +24,97 @@ function compareNoDate(a, b)
     return listOrder(a) - listOrder(b) || b.created_at - a.created_at;
 }
 
+//День дедлайна
+function deadlineDay(task)
+{
+    return nearestKey(task).slice(0, 10);
+}
+
+
+//Место задачи среди дедлайнов одного дня
+function deadlineOrder(task)
+{
+    if (task.deadline_order === null || task.deadline_order === undefined)
+    {
+        return Infinity;
+    }
+    return task.deadline_order;
+}
+
+
+//Сравнение задач с дедлайном
+function compareDeadlines(a, b)
+{
+    let dayA = deadlineDay(a);
+    let dayB = deadlineDay(b);
+    if (dayA !== dayB)
+    {
+        return compareKeys(dayA, dayB);
+    }
+    let orderA = deadlineOrder(a);
+    let orderB = deadlineOrder(b);
+    if (orderA < orderB)
+    {
+        return -1;
+    }
+    if (orderA > orderB)
+    {
+        return 1;
+    }
+    return compareKeys(nearestKey(a), nearestKey(b)) || a.title.localeCompare(b.title, "ru", { numeric: true }) || b.created_at - a.created_at;
+}
+
+
+//Раздел дедлайнов
+function deadlineSection(title, tasks)
+{
+    let section = taskSection("deadlines", title, tasks, null);
+    let list = section.querySelector(".list");
+    if (list === null)
+    {
+        return section;
+    }
+    list.classList.add("sort-list");
+    for (let i of list.querySelectorAll(":scope > .task-level-0"))
+    {
+        let task = allTasks.find(function (item)
+        {
+            return item.id === i.dataset.id;
+        });
+        if (task !== undefined)
+        {
+            i.dataset.group = deadlineDay(task);
+        }
+    }
+    return section;
+}
+
+
+//Сохранение порядка в одном дне дедлайна
+async function saveDeadlineOrder(ids)
+{
+    orderField = "deadline_order";
+    await saveTaskOrder(ids);
+    orderField = "list_order";
+}
+
+
+//Сохранение порядка после перетаскивания
+async function saveListOrder(ids)
+{
+    let task = allTasks.find(function (item)
+    {
+        return item.id === ids[0];
+    });
+    if (task !== undefined && nearestKey(task) !== null)
+    {
+        await saveDeadlineOrder(ids);
+        return;
+    }
+    await saveNoDateOrder(ids);
+}
+
+
 //Раздел без срока
 function noDateSection(title, tasks)
 {
@@ -119,10 +210,7 @@ async function showList()
         }
     }
 
-    groups.deadlines.sort(function (a, b)
-    {
-        return compareKeys(nearestKey(a), nearestKey(b)) || b.created_at - a.created_at;
-    });
+    groups.deadlines.sort(compareDeadlines);
     groups.dates.sort(function (a, b)
     {
         return compareKeys(a.date, b.date) || b.created_at - a.created_at;
@@ -133,13 +221,18 @@ async function showList()
     let count = 0;
     if (currentTab === "all")
     {
-        box.replaceChildren(taskSection("deadlines", "Дедлайны", groups.deadlines, null), taskSection("dates", "Даты", groups.dates, null), noDateSection("Без срока", groups.no_date));
+        box.replaceChildren(deadlineSection("Дедлайны", groups.deadlines), taskSection("dates", "Даты", groups.dates, null), noDateSection("Без срока", groups.no_date));
         count = groups.deadlines.length + groups.dates.length + groups.no_date.length;
     }
     else if (currentTab === "no_date")
     {
         box.replaceChildren(noDateSection("", groups.no_date));
         count = groups.no_date.length;
+    }
+    else if (currentTab === "deadlines")
+    {
+        box.replaceChildren(deadlineSection("", groups.deadlines));
+        count = groups.deadlines.length;
     }
     else
     {
@@ -185,7 +278,8 @@ for (let i of document.querySelectorAll("#all_tabs button"))
     });
 }
 startFolderFilter();
-saveOrder = saveNoDateOrder;
+saveOrder = saveListOrder;
+redraw = showList;
 orderField = "list_order";
 startSorting(document.getElementById("task_sections"));
 window.addEventListener("pageshow", showList);

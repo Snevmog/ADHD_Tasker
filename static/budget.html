@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+    <title>Зарплата и категории – ADHD_Tasker</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icons/icon-180.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Tasker">
+    <meta name="theme-color" content="#F6F7F9">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body data-page="finance">
+<div class="page">
+
+    <header class="page-header">
+        <div>
+            <h1>Зарплата и категории</h1>
+        </div>
+        <div class="network" id="network_status"><span class="network-dot"></span><span class="network-text">…</span></div>
+    </header>
+
+    <main class="page-content">
+        <a href="/finance.html" class="sub-link nav-link archive-back"><svg width="12" height="12" viewBox="0 -1.45 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"></path></svg><span>Финансы</span></a>
+
+        <div class="section-title">Основная зарплата</div>
+        <div class="list">
+            <div class="row"><span>В месяц</span><input type="text" inputmode="decimal" class="value-field money-field" id="field_salary" autocomplete="off" aria-label="Основная зарплата в месяц"></div>
+        </div>
+
+        <div class="section-title">Категории</div>
+        <div class="money-categories" id="budget_categories"></div>
+        <div class="list money-block">
+            <button type="button" class="row row-button money-add" id="add_category">+ Категория</button>
+        </div>
+        <div class="money-sum" id="budget_sum" hidden><span>Распределено</span><span id="budget_sum_value"></span></div>
+    </main>
+
+</div>
+
+<div class="sheet-backdrop" id="category_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="category_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="category_cancel">Отмена</button>
+            <div class="card-title" id="category_title">Новая категория</div>
+            <button type="button" class="header-link header-link-main" id="category_done">Сохранить</button>
+        </div>
+        <div class="card task-text"><input type="text" class="task-title-field" id="category_name" placeholder="Название" maxlength="40" autocomplete="off"></div>
+        <div class="list money-sheet-list" id="category_plan_row">
+            <div class="row"><span>В месяц</span><input type="text" inputmode="decimal" class="value-field money-field" id="category_plan" autocomplete="off" aria-label="Сколько в месяц"></div>
+        </div>
+        <div class="form-message" data-type="error" id="category_message" hidden></div>
+        <button type="button" class="delete-button" id="category_delete" hidden>Удалить</button>
+    </div>
+</div>
+
+<nav class="bottom-nav" id="bottom_menu"></nav>
+
+<script src="/js/db.js"></script>
+<script src="/js/sync.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/tasks.js"></script>
+<script src="/js/money.js"></script>
+<script src="/js/budget.js"></script>
+</body>
+</html>

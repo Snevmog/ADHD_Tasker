@@ -197,7 +197,7 @@ async function saveServerRecords(answer, sentKeys)
         await openDatabase();
     }
 
-    let transaction = database.transaction(["tasks", "folders", "categories", "days", "queue", "meta"], "readwrite");
+    let transaction = database.transaction(["tasks", "folders", "categories", "days", "money_categories", "accounts", "money_settings", "money_operations", "money_reserves", "queue", "meta"], "readwrite");
     let queue = transaction.objectStore("queue");
     for (let i of sentKeys)
     {
@@ -206,7 +206,7 @@ async function saveServerRecords(answer, sentKeys)
     let waiting = await requestToPromise(queue.getAll());
 
     let changed = false;
-    for (let storeName of ["tasks", "folders", "categories", "days"])
+    for (let storeName of ["tasks", "folders", "categories", "days", "money_categories", "accounts", "money_settings", "money_operations", "money_reserves"])
     {
         let store = transaction.objectStore(storeName);
         for (let record of answer.records[storeName])

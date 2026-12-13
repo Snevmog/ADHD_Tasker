@@ -77,7 +77,14 @@ migration_11 = ["CREATE TABLE days (id TEXT PRIMARY KEY, user_id INTEGER NOT NUL
 
 migration_12 = ["ALTER TABLE tasks ADD COLUMN repeat_unit TEXT NOT NULL DEFAULT ''", "ALTER TABLE tasks ADD COLUMN repeat_every INTEGER NOT NULL DEFAULT 1", "ALTER TABLE tasks ADD COLUMN repeat_days TEXT NOT NULL DEFAULT ''", "ALTER TABLE tasks ADD COLUMN repeat_skip TEXT NOT NULL DEFAULT ''"] # повторы
 
-migrations = [migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8, migration_9, migration_10, migration_11, migration_12]
+migration_13 = ["CREATE TABLE money_categories (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL DEFAULT '', parent_id TEXT, plan INTEGER NOT NULL DEFAULT 0, start_left INTEGER NOT NULL DEFAULT 0, is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE TABLE accounts (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL DEFAULT '', start_balance INTEGER NOT NULL DEFAULT 0, kind TEXT NOT NULL DEFAULT '', is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE TABLE money_settings (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, salary INTEGER NOT NULL DEFAULT 0, is_started INTEGER NOT NULL DEFAULT 0, is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE INDEX money_categories_user_seq ON money_categories (user_id, seq)", "CREATE INDEX accounts_user_seq ON accounts (user_id, seq)", "CREATE INDEX money_settings_user_seq ON money_settings (user_id, seq)"] # категории денег, счета, зарплата
+
+migration_14 = ["CREATE TABLE money_operations (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, kind TEXT NOT NULL DEFAULT '', amount INTEGER NOT NULL DEFAULT 0, account_id TEXT, category_id TEXT, subcategory_id TEXT, source TEXT NOT NULL DEFAULT '', target TEXT NOT NULL DEFAULT '', parts TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE INDEX money_operations_user_seq ON money_operations (user_id, seq)", "UPDATE sessions SET device = replace(device, ' · ', ', ')", "UPDATE login_log SET device = replace(device, ' · ', ', ')"] # доходы, устройство через запятую
+migration_15 = ["CREATE TABLE money_reserves (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL DEFAULT '', goal INTEGER NOT NULL DEFAULT 0, is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', seq INTEGER NOT NULL DEFAULT 0)", "CREATE INDEX money_reserves_user_seq ON money_reserves (user_id, seq)"] # резервы
+migration_16 = ["ALTER TABLE tasks ADD COLUMN deadline_order INTEGER"] # порядок задач с одним днём дедлайна
+migration_17 = ["ALTER TABLE money_operations ADD COLUMN place_id TEXT"] # на каком счёте лежат деньги резерва
+migration_18 = ["ALTER TABLE money_reserves ADD COLUMN due_date TEXT", "ALTER TABLE money_reserves ADD COLUMN list_order INTEGER"]
+migrations = [migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8, migration_9, migration_10, migration_11, migration_12, migration_13, migration_14, migration_15, migration_16, migration_17, migration_18]
 
 connection = open_database()
 database_version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -123,7 +130,7 @@ def device_name(user_agent):
     elif "Chrome" in user_agent or "CriOS" in user_agent: browser = "Chrome"
     elif "Safari" in user_agent: browser = "Safari"
 
-    name = system + " · " + browser
+    name = system + ", " + browser
     return name
 
 
@@ -207,12 +214,17 @@ def add_security_headers(response):
 #============================================================================
 # Синхронизация
 
-task_fields = {"title": "text", "description": "text", "checklist": "text", "folder_id": "id", "category_id": "id", "parent_id": "id", "date": "date", "deadline_date": "date", "deadline_time": "time", "remind_days": "number", "time_start": "time", "time_end": "time", "day_order": "number", "list_order": "number", "estimate": "number", "is_busy": "bool", "busy_until": "date", "busy_label": "text", "repeat_unit": "text", "repeat_every": "number", "repeat_days": "text", "repeat_skip": "text", "is_done": "bool", "done_at": "number", "closed_by": "id", "is_deleted": "bool", "created_at": "number"}
+task_fields = {"title": "text", "description": "text", "checklist": "text", "folder_id": "id", "category_id": "id", "parent_id": "id", "date": "date", "deadline_date": "date", "deadline_time": "time", "remind_days": "number", "time_start": "time", "time_end": "time", "day_order": "number", "list_order": "number", "deadline_order": "number", "estimate": "number", "is_busy": "bool", "busy_until": "date", "busy_label": "text", "repeat_unit": "text", "repeat_every": "number", "repeat_days": "text", "repeat_skip": "text", "is_done": "bool", "done_at": "number", "closed_by": "id", "is_deleted": "bool", "created_at": "number"}
 folder_fields = {"name": "text", "color": "color", "category_id": "id", "is_deleted": "bool", "created_at": "number"}
 category_fields = {"name": "text", "is_deleted": "bool", "created_at": "number"}
 day_fields = {"date": "date", "day_start": "time", "day_end": "time", "is_deleted": "bool", "created_at": "number"}
-sync_tables = {"tasks": task_fields, "folders": folder_fields, "categories": category_fields, "days": day_fields}
-bool_fields = ["is_done", "is_deleted", "is_busy"]
+money_category_fields = {"name": "text", "parent_id": "id", "plan": "number", "start_left": "number", "is_deleted": "bool", "created_at": "number"}
+account_fields = {"name": "text", "start_balance": "number", "kind": "text", "is_deleted": "bool", "created_at": "number"}
+money_settings_fields = {"salary": "number", "is_started": "bool", "is_deleted": "bool", "created_at": "number"}
+money_operation_fields = {"kind": "text", "amount": "number", "account_id": "id", "category_id": "id", "subcategory_id": "id", "source": "text", "target": "text", "parts": "text", "note": "text", "place_id": "id", "is_deleted": "bool", "created_at": "number"}
+money_reserve_fields = {"name": "text", "goal": "number", "due_date": "date", "list_order": "number", "is_deleted": "bool", "created_at": "number"}
+sync_tables = {"tasks": task_fields, "folders": folder_fields, "categories": category_fields, "days": day_fields, "money_categories": money_category_fields, "accounts": account_fields, "money_settings": money_settings_fields, "money_operations": money_operation_fields, "money_reserves": money_reserve_fields}
+bool_fields = ["is_done", "is_deleted", "is_busy", "is_started"]
 
 
 def value_is_valid(kind, value):
