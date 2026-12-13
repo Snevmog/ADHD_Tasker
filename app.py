@@ -25,6 +25,7 @@ login_lock_time = 15 * 60
 folder_backups = os.path.join(folder_app, "backups")
 backups_to_keep = 14
 sync_batch = 100
+reset_code_lifetime = 24 * 60 * 60
 common_passwords = ["12345678", "123456789", "1234567890", "0123456789", "87654321", "987654321", "0987654321", "12341234", "12121212", "11223344", "11112222", "12344321", "123123123", "123321123", "147258369", "159357456", "11111111", "00000000", "22222222", "33333333", "44444444", "55555555", "66666666", "77777777", "88888888", "99999999", "password", "password1", "password12", "password123", "passw0rd", "p@ssw0rd", "qwerty12", "qwerty123", "qwerty1234", "qwertyui", "qwertyuiop", "qwerty123456", "123456qwerty", "123qweasd", "qweasdzxc", "qwe123qwe", "asdfghjk", "asdfghjkl", "zxcvbnm1", "1q2w3e4r", "1q2w3e4r5t", "1q2w3e4r5t6y", "q1w2e3r4", "q1w2e3r4t5", "1qaz2wsx", "1qazxsw2", "zaq12wsx", "zaq1zaq1", "abc12345", "abcd1234", "abcdefgh", "a1b2c3d4", "iloveyou", "iloveyou1", "sunshine", "princess", "football", "baseball", "superman", "starwars", "trustno1", "welcome1", "admin123", "administrator", "computer", "internet", "whatever", "letmein1", "michael1", "jennifer", "1111111111", "йцукенгш", "йцукенгшщз", "пароль123", "пароль12"]
 
 app = Flask(__name__, static_folder=None)
@@ -84,7 +85,8 @@ migration_15 = ["CREATE TABLE money_reserves (id TEXT PRIMARY KEY, user_id INTEG
 migration_16 = ["ALTER TABLE tasks ADD COLUMN deadline_order INTEGER"] # порядок задач с одним днём дедлайна
 migration_17 = ["ALTER TABLE money_operations ADD COLUMN place_id TEXT"] # на каком счёте лежат деньги резерва
 migration_18 = ["ALTER TABLE money_reserves ADD COLUMN due_date TEXT", "ALTER TABLE money_reserves ADD COLUMN list_order INTEGER"]
-migrations = [migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8, migration_9, migration_10, migration_11, migration_12, migration_13, migration_14, migration_15, migration_16, migration_17, migration_18]
+migration_19 = ["CREATE TABLE reset_codes (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL)"] # коды для нового пароля от админа
+migrations = [migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8, migration_9, migration_10, migration_11, migration_12, migration_13, migration_14, migration_15, migration_16, migration_17, migration_18, migration_19]
 
 connection = open_database()
 database_version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -149,7 +151,7 @@ def current_user(connection):
         return None
 
     now = int(time.time())
-    user = connection.execute("SELECT sessions.id AS session_id, users.id, users.login FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.last_seen > ? AND users.is_blocked = 0", (hash_token(token), now - session_lifetime)).fetchone()
+    user = connection.execute("SELECT sessions.id AS session_id, users.id, users.login, users.role FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.last_seen > ? AND users.is_blocked = 0", (hash_token(token), now - session_lifetime)).fetchone()
     if user is None:
         return None
 
@@ -163,8 +165,8 @@ def answer_error(message, code):
     return answer, code
 
 
-def answer_with_session(token, login):
-    response = make_response(jsonify({"status": "ok", "login": login}))
+def answer_with_session(token, login, role):
+    response = make_response(jsonify({"status": "ok", "login": login, "role": role}))
     response.set_cookie(cookie_name, token, max_age=cookie_max_age, secure=True, httponly=True, samesite="Strict")
     return response
 
@@ -354,7 +356,7 @@ def api_register():
     write_login_log(connection, login, cursor.lastrowid, 1)
     connection.close()
 
-    return answer_with_session(token, login)
+    return answer_with_session(token, login, "user")
 
 
 @app.route("/api/login", methods=["POST"])
@@ -368,7 +370,7 @@ def api_login():
         connection.close()
         return answer_error("Слишком много попыток – попробуйте через 15 минут", 429)
 
-    user = connection.execute("SELECT id, login, password_hash, is_blocked FROM users WHERE login = ?", (login,)).fetchone()
+    user = connection.execute("SELECT id, login, role, password_hash, is_blocked FROM users WHERE login = ?", (login,)).fetchone()
 
     password_hash = dummy_hash
     user_id = None
@@ -386,7 +388,7 @@ def api_login():
     write_login_log(connection, login, user["id"], 1)
     connection.close()
 
-    return answer_with_session(token, user["login"])
+    return answer_with_session(token, user["login"], user["role"])
 
 
 @app.route("/api/sessions")
@@ -524,6 +526,53 @@ def api_sync():
     connection.close()
 
     return jsonify({"status": "ok", "cursor": data_version, "records": records})
+
+
+@app.route("/api/reset", methods=["POST"])
+def api_reset():
+    data = request.get_json(silent=True) or {}
+    login = str(data.get("login", "")).strip().lower()
+    code = re.sub(r"\D", "", str(data.get("code", "")))
+    password = str(data.get("password", ""))
+    if len(password) < 8 or len(password) > 128:
+        return answer_error("Пароль – от 8 до 128 символов", 400)
+
+    connection = open_database()
+    if count_failed_logins(connection, login) >= login_attempts:
+        connection.close()
+        return answer_error("Слишком много попыток – попробуйте через 15 минут", 429)
+
+    user = connection.execute("SELECT users.id, users.login, users.role, reset_codes.code_hash FROM users JOIN reset_codes ON reset_codes.user_id = users.id WHERE users.login = ? AND users.is_blocked = 0 AND reset_codes.expires_at > ?", (login, int(time.time()))).fetchone()
+
+    code_hash = dummy_hash
+    user_id = None
+    if user is not None:
+        code_hash = user["code_hash"]
+        user_id = user["id"]
+    code_ok = check_password_hash(code_hash, code[:9])
+
+    if user is None or not code_ok:
+        write_login_log(connection, login, user_id, 0)
+        connection.close()
+        return answer_error("Неверный логин или код", 400)
+
+    if user["role"] == "admin" and len(password) < 12:
+        connection.close()
+        return answer_error("Пароль админа – от 12 символов", 400)
+
+    if password_problem(password, login) is not None:
+        connection.close()
+        return answer_error(password_problem(password, login), 400)
+
+    connection.execute("UPDATE users SET password_hash = ? WHERE id = ?", (generate_password_hash(password), user["id"]))
+    connection.execute("DELETE FROM reset_codes WHERE user_id = ?", (user["id"],))
+    connection.execute("DELETE FROM sessions WHERE user_id = ?", (user["id"],))
+    connection.commit()
+    token = start_session(connection, user["id"])
+    write_login_log(connection, login, user["id"], 1)
+    connection.close()
+
+    return answer_with_session(token, user["login"], user["role"])
 
 
 

@@ -2662,3 +2662,20 @@ button.add-button
     gap: 8px;
     padding: 2px 12px 12px 12px;
 }
+
+
+/*============================================================================
+  Админка
+*/
+
+.hint-link
+{
+    margin-top: 6px;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 13px;
+    padding: 4px;
+    cursor: pointer;
+}
