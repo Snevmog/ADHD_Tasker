@@ -121,31 +121,6 @@ setTimeout(showInfo, 300);
 //============================================================================
 //Входы
 
-//Сколько времени прошло
-function agoText(seconds)
-{
-    let text = "только что";
-
-    if (seconds >= 86400)
-    {
-        let days = Math.floor(seconds / 86400);
-        text = days + " " + wordForm(days, "день", "дня", "дней") + " назад";
-    }
-    else if (seconds >= 3600)
-    {
-        let hours = Math.floor(seconds / 3600);
-        text = hours + " " + wordForm(hours, "час", "часа", "часов") + " назад";
-    }
-    else if (seconds >= 60)
-    {
-        let minutes = Math.floor(seconds / 60);
-        text = minutes + " мин назад";
-    }
-
-    return text;
-}
-
-
 //Строка списка входов
 function sessionRow(session, serverTime)
 {

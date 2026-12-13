@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+    <title>Управление – ADHD_Tasker</title>
+    <link rel="apple-touch-icon" href="/icons/icon-180.png">
+    <meta name="theme-color" content="#F6F7F9">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body data-page="admin">
+<div class="page admin-page">
+
+    <header class="page-header">
+        <div>
+            <h1>Управление</h1>
+            <div class="subtitle" id="admin_login"></div>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="segmented" id="admin_tabs">
+            <button type="button" data-tab="users" aria-pressed="true">Пользователи</button>
+            <button type="button" data-tab="log" aria-pressed="false">Входы</button>
+        </div>
+
+        <div id="tab_users">
+            <div class="card search-card admin-gap"><input type="search" class="search-field" id="users_search" placeholder="Поиск по логину" autocomplete="off"></div>
+            <div class="list admin-gap"><button type="button" class="row row-button money-add" id="admin_add">+ Админ</button></div>
+            <div class="admin-note" id="users_count"></div>
+            <div class="list" id="users_list"></div>
+            <button type="button" class="more-button" id="users_more" hidden>Показать ещё</button>
+        </div>
+
+        <div id="tab_log" hidden>
+            <div class="card search-card admin-gap"><input type="search" class="search-field" id="log_search" placeholder="Поиск по логину" autocomplete="off"></div>
+            <div class="filter-chips">
+                <button type="button" class="chip folder-pick" id="log_dates" aria-haspopup="dialog"></button>
+            </div>
+            <div class="money-plate" id="log_head">
+                <div class="money-totals">
+                    <div class="money-total"><div class="money-label">Вошли</div><div class="money-big" id="log_success"></div></div>
+                    <div class="money-total"><div class="money-label">Не вошли</div><div class="money-big" id="log_failed"></div></div>
+                    <div class="money-total"><div class="money-label">Новые</div><div class="money-big" id="log_new"></div></div>
+                </div>
+                <div class="list money-chart" id="log_locked" hidden></div>
+            </div>
+            <div id="log_list"></div>
+            <div class="empty" id="log_empty" hidden>Ничего не нашлось</div>
+            <button type="button" class="more-button" id="log_more" hidden>Показать ещё</button>
+        </div>
+
+        <button type="button" class="delete-button" id="admin_logout">Выйти</button>
+    </main>
+
+</div>
+
+<div class="sheet-backdrop" id="user_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="user_title">
+        <div class="card-header sheet-header">
+            <span></span>
+            <div class="card-title" id="user_title"></div>
+            <button type="button" class="header-link header-link-main" id="user_done">Готово</button>
+        </div>
+        <div class="list" id="user_info"></div>
+        <div class="section-title" id="user_devices">Устройства</div>
+        <div class="list" id="user_sessions"></div>
+        <div class="list admin-gap" id="user_actions">
+            <button type="button" class="row row-button money-add" id="user_code">Выдать код для нового пароля</button>
+            <button type="button" class="row row-button money-add" id="user_end">Завершить все входы</button>
+            <button type="button" class="row row-button money-add" id="user_block"></button>
+            <button type="button" class="row row-button money-add" id="user_unadmin">Снять права админа</button>
+        </div>
+        <div class="form-message" id="user_message"></div>
+        <button type="button" class="delete-button" id="user_delete">Удалить пользователя</button>
+    </div>
+</div>
+
+<div class="sheet-backdrop" id="admin_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="admin_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="admin_cancel">Отмена</button>
+            <div class="card-title" id="admin_title">Новый админ</div>
+            <button type="submit" class="header-link header-link-main" id="admin_save" form="admin_form">Создать</button>
+        </div>
+        <form id="admin_form" novalidate>
+            <div class="list">
+                <div class="field-row"><input type="text" id="admin_new_login" placeholder="Логин" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30"></div>
+            </div>
+            <div class="form-message" id="admin_message"></div>
+        </form>
+    </div>
+</div>
+
+<div class="sheet-backdrop" id="code_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="code_title">
+        <div class="card-header sheet-header">
+            <span></span>
+            <div class="card-title" id="code_title"></div>
+            <button type="button" class="header-link header-link-main" id="code_done">Готово</button>
+        </div>
+        <div class="list">
+            <div class="code-box" id="code_value"></div>
+        </div>
+        <div class="admin-text admin-gap-small">Действует 24 часа и один раз. Вводится на странице входа – «Есть код от админа».</div>
+    </div>
+</div>
+
+<div class="sheet-backdrop" id="delete_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="delete_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="delete_cancel">Отмена</button>
+            <div class="card-title" id="delete_title"></div>
+            <span></span>
+        </div>
+        <div class="admin-text">Удалятся все задачи, финансы и входы пользователя. Вернуть их будет нельзя.</div>
+        <div class="list">
+            <div class="field-row"><input type="text" id="delete_login" placeholder="Введите логин, чтобы подтвердить" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+        </div>
+        <div class="form-message" id="delete_message"></div>
+        <button type="button" class="delete-button" id="delete_confirm" disabled>Удалить навсегда</button>
+    </div>
+</div>
+
+<div class="sheet-backdrop" id="date_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dates_title">
+        <div class="card-header sheet-header">
+            <button type="button" class="header-link" id="dates_reset">Сбросить</button>
+            <div class="card-title" id="dates_title">Период</div>
+            <button type="button" class="header-link header-link-main" id="dates_done">Готово</button>
+        </div>
+        <div class="list" id="dates_quick"></div>
+        <div class="list money-sheet-list">
+            <div class="row picker-row"><span>С</span><span class="row-value" id="date_from_text">–</span><input type="date" class="hidden-picker" id="date_from" aria-label="С какого дня"></div>
+            <div class="row picker-row"><span>По</span><span class="row-value" id="date_to_text">–</span><input type="date" class="hidden-picker" id="date_to" aria-label="По какой день"></div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/db.js"></script>
+<script src="/js/sync.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>

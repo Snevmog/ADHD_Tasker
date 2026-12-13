@@ -143,6 +143,50 @@ function wordForm(number, one, few, many)
 }
 
 
+//Сколько времени прошло
+function agoText(seconds)
+{
+    let text = "только что";
+
+    if (seconds >= 86400)
+    {
+        let days = Math.floor(seconds / 86400);
+        text = days + " " + wordForm(days, "день", "дня", "дней") + " назад";
+    }
+    else if (seconds >= 3600)
+    {
+        let hours = Math.floor(seconds / 3600);
+        text = hours + " " + wordForm(hours, "час", "часа", "часов") + " назад";
+    }
+    else if (seconds >= 60)
+    {
+        let minutes = Math.floor(seconds / 60);
+        text = minutes + " мин назад";
+    }
+
+    return text;
+}
+
+
+//Заголовок дня
+function dayTitle(day)
+{
+    let parts = day.split("-");
+    let date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    let title = shortDate(day);
+    if (title === "сегодня" || title === "вчера")
+    {
+        return title[0].toUpperCase() + title.slice(1);
+    }
+    title = dateText(date);
+    if (date.getFullYear() !== new Date().getFullYear())
+    {
+        title = title + " " + date.getFullYear();
+    }
+    return title;
+}
+
+
 //Дедлайн задачи текстом
 function deadlineText(task)
 {
@@ -456,7 +500,7 @@ function askConfirm(question, actionText, saveText)
 //============================================================================
 //Запуск
 
-if (document.body.dataset.page !== "login")
+if (document.body.dataset.page !== "login" && document.body.dataset.page !== "admin")
 {
     startPage();
 }

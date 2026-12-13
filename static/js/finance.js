@@ -418,25 +418,6 @@ function refName(ref)
 }
 
 
-//Заголовок дня
-function dayTitle(day)
-{
-    let parts = day.split("-");
-    let date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    let title = shortDate(day);
-    if (title === "сегодня" || title === "вчера")
-    {
-        return title[0].toUpperCase() + title.slice(1);
-    }
-    title = dateText(date);
-    if (date.getFullYear() !== new Date().getFullYear())
-    {
-        title = title + " " + date.getFullYear();
-    }
-    return title;
-}
-
-
 //Строка операции
 function operationRow(operation)
 {

@@ -25,6 +25,7 @@ login_lock_time = 15 * 60
 folder_backups = os.path.join(folder_app, "backups")
 backups_to_keep = 14
 sync_batch = 100
+admin_page_size = 50
 reset_code_lifetime = 24 * 60 * 60
 common_passwords = ["12345678", "123456789", "1234567890", "0123456789", "87654321", "987654321", "0987654321", "12341234", "12121212", "11223344", "11112222", "12344321", "123123123", "123321123", "147258369", "159357456", "11111111", "00000000", "22222222", "33333333", "44444444", "55555555", "66666666", "77777777", "88888888", "99999999", "password", "password1", "password12", "password123", "passw0rd", "p@ssw0rd", "qwerty12", "qwerty123", "qwerty1234", "qwertyui", "qwertyuiop", "qwerty123456", "123456qwerty", "123qweasd", "qweasdzxc", "qwe123qwe", "asdfghjk", "asdfghjkl", "zxcvbnm1", "1q2w3e4r", "1q2w3e4r5t", "1q2w3e4r5t6y", "q1w2e3r4", "q1w2e3r4t5", "1qaz2wsx", "1qazxsw2", "zaq12wsx", "zaq1zaq1", "abc12345", "abcd1234", "abcdefgh", "a1b2c3d4", "iloveyou", "iloveyou1", "sunshine", "princess", "football", "baseball", "superman", "starwars", "trustno1", "welcome1", "admin123", "administrator", "computer", "internet", "whatever", "letmein1", "michael1", "jennifer", "1111111111", "йцукенгш", "йцукенгшщз", "пароль123", "пароль12"]
 
@@ -86,7 +87,8 @@ migration_16 = ["ALTER TABLE tasks ADD COLUMN deadline_order INTEGER"] # пор�
 migration_17 = ["ALTER TABLE money_operations ADD COLUMN place_id TEXT"] # на каком счёте лежат деньги резерва
 migration_18 = ["ALTER TABLE money_reserves ADD COLUMN due_date TEXT", "ALTER TABLE money_reserves ADD COLUMN list_order INTEGER"]
 migration_19 = ["CREATE TABLE reset_codes (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL)"] # коды для нового пароля от админа
-migrations = [migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8, migration_9, migration_10, migration_11, migration_12, migration_13, migration_14, migration_15, migration_16, migration_17, migration_18, migration_19]
+migration_20 = ["UPDATE login_log SET device = 'Неизвестное устройство' WHERE device = 'Устройство, браузер'", "UPDATE login_log SET device = REPLACE(device, 'Устройство, ', '') WHERE device LIKE 'Устройство, %'", "UPDATE login_log SET device = REPLACE(device, ', браузер', '') WHERE device LIKE '%, браузер'", "UPDATE sessions SET device = 'Неизвестное устройство' WHERE device = 'Устройство, браузер'", "UPDATE sessions SET device = REPLACE(device, 'Устройство, ', '') WHERE device LIKE 'Устройство, %'", "UPDATE sessions SET device = REPLACE(device, ', браузер', '') WHERE device LIKE '%, браузер'"] # устройство без названия
+migrations = [migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8, migration_9, migration_10, migration_11, migration_12, migration_13, migration_14, migration_15, migration_16, migration_17, migration_18, migration_19, migration_20]
 
 connection = open_database()
 database_version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -118,14 +120,14 @@ def hash_token(token):
 
 
 def device_name(user_agent):
-    system = "Устройство"
+    system = ""
     if "iPhone" in user_agent: system = "iPhone"
     elif "iPad" in user_agent: system = "iPad"
     elif "Android" in user_agent: system = "Android"
     elif "Windows" in user_agent: system = "Windows"
     elif "Mac OS" in user_agent: system = "Mac"
 
-    browser = "браузер"
+    browser = ""
     if "Edg/" in user_agent: browser = "Edge"
     elif "YaBrowser" in user_agent: browser = "Яндекс Браузер"
     elif "Firefox" in user_agent or "FxiOS" in user_agent: browser = "Firefox"
@@ -133,6 +135,9 @@ def device_name(user_agent):
     elif "Safari" in user_agent: browser = "Safari"
 
     name = system + ", " + browser
+    if system == "" and browser == "": name = "Неизвестное устройство"
+    elif system == "": name = browser
+    elif browser == "": name = system
     return name
 
 
@@ -573,6 +578,201 @@ def api_reset():
     connection.close()
 
     return answer_with_session(token, user["login"], user["role"])
+
+
+
+#============================================================================
+# Админка
+
+def text_lower(value):
+    if value is None:
+        return ""
+    return str(value).lower()
+
+
+def open_admin_database():
+    connection = open_database()
+    connection.create_function("text_lower", 1, text_lower)
+    return connection
+
+
+def give_reset_code(connection, user_id):
+    code = str(secrets.randbelow(10 ** 9)).zfill(9)
+    connection.execute("INSERT OR REPLACE INTO reset_codes (user_id, code_hash, expires_at) VALUES (?, ?, ?)", (user_id, generate_password_hash(code), int(time.time()) + reset_code_lifetime))
+    connection.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+    connection.commit()
+    return code
+
+
+@app.before_request
+def check_admin():
+    if request.path.startswith("/api/admin/"):
+        connection = open_database()
+        user = current_user(connection)
+        connection.close()
+        if user is None or user["role"] != "admin":
+            return answer_error("Нужен вход администратора", 403)
+
+
+@app.route("/api/admin/users")
+def api_admin_users():
+    search = text_lower(request.args.get("q", "").strip())
+    offset = request.args.get("offset", 0, type=int)
+
+    connection = open_admin_database()
+    total = connection.execute("SELECT COUNT(*) FROM users WHERE instr(text_lower(login), ?) > 0", (search,)).fetchone()[0]
+    rows = connection.execute("SELECT users.id, users.login, users.role, users.is_blocked, users.created_at, MAX(COALESCE((SELECT MAX(last_seen) FROM sessions WHERE user_id = users.id), 0), COALESCE((SELECT MAX(created_at) FROM login_log WHERE user_id = users.id AND success = 1), 0)) AS last_seen, (SELECT COUNT(*) FROM tasks WHERE user_id = users.id AND is_deleted = 0) AS count_tasks, (SELECT COUNT(*) FROM money_operations WHERE user_id = users.id AND is_deleted = 0) AS count_operations FROM users WHERE instr(text_lower(users.login), ?) > 0 ORDER BY users.role = 'admin' DESC, last_seen DESC LIMIT ? OFFSET ?", (search, admin_page_size, offset)).fetchall()
+    connection.close()
+
+    users_list = [dict(i) for i in rows]
+    return jsonify({"status": "ok", "server_time": int(time.time()), "users": users_list, "total": total})
+
+
+@app.route("/api/admin/user")
+def api_admin_user():
+    connection = open_database()
+    user = connection.execute("SELECT id, login, role, is_blocked, created_at, (SELECT COUNT(*) FROM tasks WHERE user_id = users.id AND is_deleted = 0) AS count_tasks, (SELECT COUNT(*) FROM money_operations WHERE user_id = users.id AND is_deleted = 0) AS count_operations FROM users WHERE id = ?", (request.args.get("id"),)).fetchone()
+    if user is None:
+        connection.close()
+        return answer_error("Такого пользователя нет", 404)
+
+    now = int(time.time())
+    sessions_list = connection.execute("SELECT id, device, last_seen FROM sessions WHERE user_id = ? AND last_seen > ? ORDER BY last_seen DESC", (user["id"], now - session_lifetime)).fetchall()
+    connection.close()
+
+    return jsonify({"status": "ok", "server_time": now, "user": dict(user), "sessions": [dict(i) for i in sessions_list]})
+
+
+@app.route("/api/admin/block", methods=["POST"])
+def api_admin_block():
+    data = request.get_json(silent=True) or {}
+    is_blocked = 0
+    if data.get("blocked") is True:
+        is_blocked = 1
+
+    connection = open_database()
+    connection.execute("UPDATE users SET is_blocked = ? WHERE id = ? AND role != 'admin'", (is_blocked, data.get("id")))
+    if is_blocked == 1:
+        connection.execute("DELETE FROM sessions WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role != 'admin')", (data.get("id"),))
+    connection.commit()
+    connection.close()
+
+    return jsonify({"status": "ok"})
+
+
+@app.route("/api/admin/sessions/end", methods=["POST"])
+def api_admin_end_sessions():
+    data = request.get_json(silent=True) or {}
+
+    connection = open_database()
+    if data.get("session_id") is None:
+        connection.execute("DELETE FROM sessions WHERE user_id = ? AND user_id IN (SELECT id FROM users WHERE role != 'admin')", (data.get("user_id"),))
+    else:
+        connection.execute("DELETE FROM sessions WHERE id = ? AND user_id = ?", (data.get("session_id"), data.get("user_id")))
+    connection.commit()
+    connection.close()
+
+    return jsonify({"status": "ok"})
+
+
+@app.route("/api/admin/reset_code", methods=["POST"])
+def api_admin_reset_code():
+    data = request.get_json(silent=True) or {}
+
+    connection = open_database()
+    user = connection.execute("SELECT id FROM users WHERE id = ? AND role != 'admin'", (data.get("id"),)).fetchone()
+    if user is None:
+        connection.close()
+        return answer_error("Такого пользователя нет", 404)
+
+    code = give_reset_code(connection, user["id"])
+    connection.close()
+
+    return jsonify({"status": "ok", "code": code})
+
+
+@app.route("/api/admin/new_admin", methods=["POST"])
+def api_admin_new_admin():
+    data = request.get_json(silent=True) or {}
+    login = str(data.get("login", "")).strip().lower()
+    if re.fullmatch(r"[a-z0-9]{3,30}", login) is None:
+        return answer_error("Логин – от 3 до 30 латинских букв и цифр", 400)
+
+    connection = open_database()
+    login_taken = connection.execute("SELECT id FROM users WHERE login = ?", (login,)).fetchone()
+    if login_taken is not None:
+        connection.close()
+        return answer_error("Этот логин уже занят", 409)
+
+    cursor = connection.execute("INSERT INTO users (login, password_hash, role, created_at) VALUES (?, ?, 'admin', ?)", (login, generate_password_hash(secrets.token_urlsafe(32)), int(time.time())))
+    code = give_reset_code(connection, cursor.lastrowid)
+    connection.close()
+
+    return jsonify({"status": "ok", "id": cursor.lastrowid, "code": code})
+
+
+@app.route("/api/admin/remove_admin", methods=["POST"])
+def api_admin_remove_admin():
+    data = request.get_json(silent=True) or {}
+
+    connection = open_database()
+    admin = current_user(connection)
+    if data.get("id") == admin["id"]:
+        connection.close()
+        return answer_error("Снять права с себя нельзя", 400)
+
+    connection.execute("UPDATE users SET role = 'user' WHERE id = ? AND role = 'admin'", (data.get("id"),))
+    connection.execute("DELETE FROM sessions WHERE user_id = ?", (data.get("id"),))
+    connection.commit()
+    connection.close()
+
+    return jsonify({"status": "ok"})
+
+
+@app.route("/api/admin/delete_user", methods=["POST"])
+def api_admin_delete_user():
+    data = request.get_json(silent=True) or {}
+
+    connection = open_database()
+    user = connection.execute("SELECT id, login FROM users WHERE id = ? AND role != 'admin'", (data.get("id"),)).fetchone()
+    if user is None or user["login"] != str(data.get("login", "")).strip().lower():
+        connection.close()
+        return answer_error("Логин не совпадает", 400)
+
+    connection.execute("DELETE FROM users WHERE id = ?", (user["id"],))
+    connection.commit()
+    connection.close()
+
+    return jsonify({"status": "ok"})
+
+
+@app.route("/api/admin/log")
+def api_admin_log():
+    search = text_lower(request.args.get("q", "").strip())
+    offset = request.args.get("offset", 0, type=int)
+    time_from = request.args.get("from", 0, type=int)
+    time_to = request.args.get("to", 10 ** 12, type=int)
+    now = int(time.time())
+
+    connection = open_admin_database()
+    period = (search, time_from, time_to)
+    rows = connection.execute("SELECT login, success, device, created_at FROM login_log WHERE instr(text_lower(login), ?) > 0 AND created_at >= ? AND created_at < ? ORDER BY id DESC LIMIT ? OFFSET ?", period + (admin_page_size + 1, offset)).fetchall()
+
+    count_success = connection.execute("SELECT COUNT(*) FROM login_log WHERE success = 1 AND instr(text_lower(login), ?) > 0 AND created_at >= ? AND created_at < ?", period).fetchone()[0]
+    count_failed = connection.execute("SELECT COUNT(*) FROM login_log WHERE success = 0 AND instr(text_lower(login), ?) > 0 AND created_at >= ? AND created_at < ?", period).fetchone()[0]
+    count_new = connection.execute("SELECT COUNT(*) FROM users WHERE instr(text_lower(login), ?) > 0 AND created_at >= ? AND created_at < ?", period).fetchone()[0]
+
+    locked = []
+    for i in connection.execute("SELECT DISTINCT login FROM login_log WHERE success = 0 AND created_at > ?", (now - login_lock_time,)).fetchall():
+        if count_failed_logins(connection, i["login"]) >= login_attempts:
+            last_success = connection.execute("SELECT COALESCE(MAX(created_at), 0) FROM login_log WHERE login = ? AND success = 1", (i["login"],)).fetchone()[0]
+            fifth = connection.execute("SELECT created_at FROM login_log WHERE login = ? AND success = 0 AND created_at > ? ORDER BY created_at DESC LIMIT 1 OFFSET ?", (i["login"], last_success, login_attempts - 1)).fetchone()[0]
+            locked.append({"login": i["login"], "until": fifth + login_lock_time})
+    connection.close()
+
+    log_list = [dict(i) for i in rows[:admin_page_size]]
+    stats = {"success": count_success, "failed": count_failed, "new_users": count_new, "locked": locked}
+    return jsonify({"status": "ok", "server_time": now, "log": log_list, "more": len(rows) > admin_page_size, "stats": stats})
 
 
 

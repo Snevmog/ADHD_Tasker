@@ -118,6 +118,12 @@ async function sendLoginForm(event)
         return;
     }
 
+    if (answer.role === "admin")
+    {
+        location.replace("/admin.html");
+        return;
+    }
+
     let dataOwner = await dbGet("meta", "data_owner");
     if (dataOwner !== undefined && dataOwner !== answer.login)
     {
