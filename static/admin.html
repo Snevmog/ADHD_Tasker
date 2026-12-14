@@ -17,6 +17,7 @@
             <h1>Управление</h1>
             <div class="subtitle" id="admin_login"></div>
         </div>
+        <button type="button" class="header-link" id="admin_more">Ещё</button>
     </header>
 
     <main class="page-content">
@@ -66,9 +67,27 @@
             </div>
         </div>
 
-        <button type="button" class="delete-button" id="admin_logout">Выйти</button>
     </main>
 
+</div>
+
+<div class="sheet-backdrop" id="more_sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="more_title">
+        <div class="card-header sheet-header">
+            <span></span>
+            <div class="card-title" id="more_title">Ещё</div>
+            <button type="button" class="header-link header-link-main" id="more_done">Готово</button>
+        </div>
+        <div class="section-title">Мои входы</div>
+        <div class="list" id="sessions_list"></div>
+        <div class="section-title">Тема</div>
+        <div class="segmented" id="theme_switch">
+            <button type="button" data-theme-value="light">Светлая</button>
+            <button type="button" data-theme-value="dark">Тёмная</button>
+            <button type="button" data-theme-value="system">Как в системе</button>
+        </div>
+        <button type="button" class="delete-button" id="admin_logout">Выйти</button>
+    </div>
 </div>
 
 <div class="sheet-backdrop" id="user_sheet" hidden>

@@ -440,7 +440,7 @@ function reserveMoney(reserve, operations)
 }
 
 
-//Откуда и куда перевод: счёт и часть денег с каждой стороны
+//Стороны перевода
 function transferSides(operation)
 {
     let source = operation.source;

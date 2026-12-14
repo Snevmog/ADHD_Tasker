@@ -872,10 +872,68 @@ async function saveRecord(isDelete)
 //============================================================================
 //Страница
 
-//Выход
-async function logoutAdmin()
+//Мои входы
+async function showMySessions()
 {
-    await askAdmin("/api/logout", {});
+    let list = document.getElementById("sessions_list");
+    let answer = await askAdmin("/api/sessions");
+    list.replaceChildren();
+    if (answer.status !== "ok")
+    {
+        let row = document.createElement("div");
+        row.className = "row";
+        let note = document.createElement("span");
+        note.className = "row-value";
+        note.textContent = "Список входов виден только с интернетом";
+        row.append(note);
+        list.append(row);
+        return;
+    }
+
+    for (let i of answer.sessions)
+    {
+        list.append(sessionRow(i, answer.server_time, endMySession));
+    }
+
+    let everywhereButton = document.createElement("button");
+    everywhereButton.type = "button";
+    everywhereButton.className = "list-button";
+    everywhereButton.textContent = "Выйти на всех устройствах";
+    everywhereButton.addEventListener("click", function ()
+    {
+        logoutAdmin(true);
+    });
+    list.append(everywhereButton);
+}
+
+
+//Завершение своего входа на другом устройстве
+async function endMySession(sessionId)
+{
+    await askAdmin("/api/sessions/end", { id: sessionId });
+    await showMySessions();
+}
+
+
+//Выход
+async function logoutAdmin(everywhere)
+{
+    let question = "Выйти из аккаунта?";
+    if (everywhere)
+    {
+        question = "Выйти на всех устройствах?";
+    }
+    if (!await askConfirm(question, "Выйти"))
+    {
+        return;
+    }
+
+    let answer = await askAdmin("/api/logout", { everywhere: everywhere });
+    if (answer.status !== "ok")
+    {
+        alert(answer.message);
+        return;
+    }
     location.replace("/login.html");
 }
 
@@ -936,7 +994,27 @@ function startControls()
     {
         showTable(true);
     });
-    document.getElementById("admin_logout").addEventListener("click", logoutAdmin);
+    document.getElementById("admin_more").addEventListener("click", function ()
+    {
+        openSheet("more_sheet");
+        showMySessions();
+    });
+    document.getElementById("more_done").addEventListener("click", function ()
+    {
+        closeSheet("more_sheet");
+    });
+    for (let i of document.querySelectorAll("#theme_switch button"))
+    {
+        i.addEventListener("click", function ()
+        {
+            chooseTheme(i.dataset.themeValue);
+        });
+    }
+    showThemeButtons();
+    document.getElementById("admin_logout").addEventListener("click", function ()
+    {
+        logoutAdmin(false);
+    });
 
     document.getElementById("user_done").addEventListener("click", function ()
     {

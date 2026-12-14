@@ -1896,6 +1896,11 @@ body
     padding: 16px 4px 12px 4px;
 }
 
+.sheet-header + .section-title
+{
+    margin-top: 4px;
+}
+
 .color-row
 {
     display: flex;

@@ -1506,7 +1506,7 @@ function freeOn(id)
 }
 
 
-//Деньги в «Осталось» или категории без той операции, что сейчас правится
+//Свободно в части без правки
 function potFree(ref)
 {
     let operations = otherOperations();

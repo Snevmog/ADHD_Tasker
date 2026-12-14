@@ -168,6 +168,46 @@ function agoText(seconds)
 }
 
 
+//Строка списка входов
+function sessionRow(session, serverTime, onEnd)
+{
+    let row = document.createElement("div");
+    row.className = "row";
+
+    let info = document.createElement("div");
+    let device = document.createElement("div");
+    device.textContent = session.device;
+    info.append(device);
+
+    let right = null;
+    if (session.current)
+    {
+        right = document.createElement("span");
+        right.className = "row-value";
+        right.textContent = "это устройство";
+    }
+    else
+    {
+        let when = document.createElement("div");
+        when.className = "row-note";
+        when.textContent = agoText(serverTime - session.last_seen);
+        info.append(when);
+
+        right = document.createElement("button");
+        right.type = "button";
+        right.className = "row-action";
+        right.textContent = "Завершить";
+        right.addEventListener("click", function ()
+        {
+            onEnd(session.id);
+        });
+    }
+
+    row.append(info, right);
+    return row;
+}
+
+
 //Заголовок дня
 function dayTitle(day)
 {
