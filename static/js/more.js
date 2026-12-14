@@ -1,51 +1,6 @@
 //============================================================================
 //Тема
 
-//Кнопки темы
-function showThemeButtons()
-{
-    let buttons = document.querySelectorAll("#theme_switch button");
-    for (let i of buttons)
-    {
-        if (i.dataset.themeValue === savedTheme)
-        {
-            i.setAttribute("aria-pressed", "true");
-        }
-        else
-        {
-            i.setAttribute("aria-pressed", "false");
-        }
-    }
-}
-
-
-//Выбор темы
-function chooseTheme(theme)
-{
-    savedTheme = theme;
-
-    try
-    {
-        localStorage.setItem("theme", theme);
-    }
-    catch (error)
-    {
-        console.log("Тему не удалось запомнить:", error);
-    }
-
-    if (theme === "system")
-    {
-        delete document.documentElement.dataset.theme;
-    }
-    else
-    {
-        document.documentElement.dataset.theme = theme;
-    }
-
-    showThemeButtons();
-}
-
-
 for (let i of document.querySelectorAll("#theme_switch button"))
 {
     i.addEventListener("click", function ()
@@ -121,71 +76,6 @@ setTimeout(showInfo, 300);
 //============================================================================
 //Входы
 
-//Сколько времени прошло
-function agoText(seconds)
-{
-    let text = "только что";
-
-    if (seconds >= 86400)
-    {
-        let days = Math.floor(seconds / 86400);
-        text = days + " " + wordForm(days, "день", "дня", "дней") + " назад";
-    }
-    else if (seconds >= 3600)
-    {
-        let hours = Math.floor(seconds / 3600);
-        text = hours + " " + wordForm(hours, "час", "часа", "часов") + " назад";
-    }
-    else if (seconds >= 60)
-    {
-        let minutes = Math.floor(seconds / 60);
-        text = minutes + " мин назад";
-    }
-
-    return text;
-}
-
-
-//Строка списка входов
-function sessionRow(session, serverTime)
-{
-    let row = document.createElement("div");
-    row.className = "row";
-
-    let info = document.createElement("div");
-    let device = document.createElement("div");
-    device.textContent = session.device;
-    info.append(device);
-
-    let right = null;
-    if (session.current)
-    {
-        right = document.createElement("span");
-        right.className = "row-value";
-        right.textContent = "это устройство";
-    }
-    else
-    {
-        let when = document.createElement("div");
-        when.className = "row-note";
-        when.textContent = agoText(serverTime - session.last_seen);
-        info.append(when);
-
-        right = document.createElement("button");
-        right.type = "button";
-        right.className = "row-action";
-        right.textContent = "Завершить";
-        right.addEventListener("click", function ()
-        {
-            endSession(session.id);
-        });
-    }
-
-    row.append(info, right);
-    return row;
-}
-
-
 //Список входов
 async function showSessions()
 {
@@ -217,7 +107,7 @@ async function showSessions()
 
     for (let i of answer.sessions)
     {
-        list.append(sessionRow(i, answer.server_time));
+        list.append(sessionRow(i, answer.server_time, endSession));
     }
 
     let everywhereButton = document.createElement("button");

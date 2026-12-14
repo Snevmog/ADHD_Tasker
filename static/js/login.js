@@ -23,7 +23,20 @@ function chooseMode(mode)
         }
     }
 
-    if (mode === "register")
+    document.getElementById("code_row").hidden = mode !== "code";
+    document.getElementById("field_password").placeholder = "Пароль";
+
+    if (mode === "code")
+    {
+        document.getElementById("login_subtitle").textContent = "новый пароль по коду";
+        document.getElementById("login_button").textContent = "Сохранить пароль";
+        document.getElementById("repeat_row").hidden = false;
+        document.getElementById("login_hint").hidden = true;
+        document.getElementById("field_password").placeholder = "Новый пароль";
+        document.getElementById("field_password").autocomplete = "new-password";
+        showMessage("Код действует 24 часа. Пароль – не меньше 8 символов.", "note");
+    }
+    else if (mode === "register")
     {
         document.getElementById("login_subtitle").textContent = "новый аккаунт";
         document.getElementById("login_button").textContent = "Создать аккаунт";
@@ -62,16 +75,22 @@ async function sendLoginForm(event)
     let password = document.getElementById("field_password").value;
     let repeat = document.getElementById("field_repeat").value;
 
-    if (loginMode === "register" && password !== repeat)
+    if (loginMode !== "login" && password !== repeat)
     {
         showMessage("Пароли не совпадают", "error");
         return;
     }
 
     let path = "/api/login";
+    let data = { login: login, password: password };
     if (loginMode === "register")
     {
         path = "/api/register";
+    }
+    if (loginMode === "code")
+    {
+        path = "/api/reset";
+        data.code = document.getElementById("field_code").value;
     }
 
     let button = document.getElementById("login_button");
@@ -80,7 +99,7 @@ async function sendLoginForm(event)
 
     try
     {
-        answer = await sendToServer(path, { login: login, password: password });
+        answer = await sendToServer(path, data);
     }
     catch (error)
     {
@@ -96,6 +115,12 @@ async function sendLoginForm(event)
     if (answer.status !== "ok")
     {
         showMessage(answer.message, "error");
+        return;
+    }
+
+    if (answer.role === "admin")
+    {
+        location.replace("/admin.html");
         return;
     }
 
@@ -131,6 +156,11 @@ async function startLoginPage()
             chooseMode(i.dataset.mode);
         });
     }
+
+    document.getElementById("code_link").addEventListener("click", function ()
+    {
+        chooseMode("code");
+    });
 
     startEyeButtons();
     document.getElementById("login_form").addEventListener("submit", sendLoginForm);

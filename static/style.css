@@ -1896,6 +1896,11 @@ body
     padding: 16px 4px 12px 4px;
 }
 
+.sheet-header + .section-title
+{
+    margin-top: 4px;
+}
+
 .color-row
 {
     display: flex;
@@ -2661,4 +2666,156 @@ button.add-button
     flex-wrap: wrap;
     gap: 8px;
     padding: 2px 12px 12px 12px;
+}
+
+
+/*============================================================================
+  Админка
+*/
+
+.admin-page
+{
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.admin-gap
+{
+    margin-top: 22px;
+}
+
+.admin-gap-small
+{
+    margin-top: 8px;
+}
+
+a.money-add
+{
+    text-decoration: none;
+}
+
+.admin-note
+{
+    margin: 8px 4px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.admin-text
+{
+    margin: 0 4px 14px 4px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.table-frame
+{
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.admin-table
+{
+    border-collapse: collapse;
+    font-size: 13px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-table th, .admin-table td
+{
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+}
+
+.admin-table th
+{
+    background: var(--block);
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.admin-table tr:last-child td
+{
+    border-bottom: none;
+}
+
+.admin-table td
+{
+    cursor: pointer;
+}
+
+.more-button
+{
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 15px;
+    padding: 10px 0;
+    cursor: pointer;
+}
+
+.code-box
+{
+    padding: 16px 12px 4px 12px;
+    font-size: 26px;
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    user-select: all;
+}
+
+.record-field
+{
+    flex-shrink: 0;
+    width: 60%;
+    padding: 4px 8px;
+    text-align: left;
+}
+
+span.record-field
+{
+    color: var(--muted);
+}
+
+.money-op + .row-value
+{
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.admin-info
+{
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hint-link
+{
+    margin-top: 6px;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 13px;
+    padding: 4px;
+    cursor: pointer;
+}
+
+.delete-button:disabled
+{
+    opacity: 0.4;
+    cursor: default;
 }
